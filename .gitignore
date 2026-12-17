@@ -1,0 +1,36 @@
+# Go
+/bin/
+/dist/
+*.exe
+*.test
+*.out
+coverage/
+coverage.html
+go.work
+go.work.sum
+
+# Codama
+node_modules/
+npm-debug.log*
+
+# Solana
+test-ledger/
+.anchor/
+*-keypair.json
+keypair.json
+id.json
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Editor
+.idea/
+.vscode/
+*.swp
+
+# System
+.DS_Store
+*.log
+/tmp/
