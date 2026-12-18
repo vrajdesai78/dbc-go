@@ -13,5 +13,15 @@ const (
 
 	Resolution = 64
 
+	// MaxCurvePoint limits new configs. Stored curves retain 20 slots for legacy pools.
 	MaxCurvePoint = 16
+
+	// FeeDenominator is the scale for DBC swap fee numerators.
+	FeeDenominator = 1_000_000_000
+	// MaxFeeNumerator caps the combined base and dynamic fee at 99%.
+	MaxFeeNumerator = 990_000_000
+	// ProtocolFeePercent is the protocol share of the total swap fee.
+	ProtocolFeePercent = 20
+	// HostFeePercent is the referral share of the protocol fee.
+	HostFeePercent = 20
 )

@@ -4,16 +4,15 @@ import (
 	"errors"
 	"math/big"
 
-	"github.com/dannwee/dbc-go/common"
-	"lukechampine.com/uint128"
+	"github.com/MeteoraAg/dbc-go/common"
 )
 
-// safe addition
+// Add returns a + b in a new integer.
 func Add(a, b *big.Int) *big.Int {
 	return new(big.Int).Add(a, b)
 }
 
-// safe subtraction - return error if b > a
+// Sub returns a - b, or an error if b exceeds a.
 func Sub(a, b *big.Int) (*big.Int, error) {
 	if b.Cmp(a) > 0 {
 		return nil, errors.New("SafeMath: subtraction overflow")
@@ -21,12 +20,12 @@ func Sub(a, b *big.Int) (*big.Int, error) {
 	return new(big.Int).Sub(a, b), nil
 }
 
-// safe multiplication
+// Mul returns the product of a and b in a new integer.
 func Mul(a, b *big.Int) *big.Int {
 	return new(big.Int).Mul(a, b)
 }
 
-// safe division - return error if b is zero
+// Div returns the Euclidean quotient of a and b, or an error if b is zero.
 func Div(a, b *big.Int) (*big.Int, error) {
 	if b.Sign() == 0 {
 		return nil, errors.New("SafeMath: division by zero")
@@ -34,7 +33,7 @@ func Div(a, b *big.Int) (*big.Int, error) {
 	return new(big.Int).Div(a, b), nil
 }
 
-// safe modulo - return error if b is zero
+// Mod returns the nonnegative remainder of a divided by b, or an error if b is zero.
 func Mod(a, b *big.Int) (*big.Int, error) {
 	if b.Sign() == 0 {
 		return nil, errors.New("SafeMath: modulo by zero")
@@ -42,17 +41,19 @@ func Mod(a, b *big.Int) (*big.Int, error) {
 	return new(big.Int).Mod(a, b), nil
 }
 
-// safe left shift
+// Shl returns a shifted left by b bits without modifying a.
 func Shl(a *big.Int, b uint) *big.Int {
 	return new(big.Int).Lsh(a, b)
 }
 
-// safe right shift.
+// Shr returns a shifted right by b bits without modifying a.
 func Shr(a *big.Int, b uint) *big.Int {
 	return new(big.Int).Rsh(a, b)
 }
 
-// base^exponent with scaling
+// Pow raises a Q64.64 base to an integer exponent by repeated squaring.
+// Set scaling to retain Q64.64 precision or clear it to discard the fractional bits.
+// The zero-exponent and unit-base shortcuts always return Q64.64 one.
 func Pow(base, exponent *big.Int, scaling bool) (*big.Int, error) {
 	one := new(big.Int).Lsh(big.NewInt(1), uint(common.Resolution))
 
@@ -114,12 +115,4 @@ func Pow(base, exponent *big.Int, scaling bool) (*big.Int, error) {
 		return nil, err
 	}
 	return divResult, nil
-}
-
-// converts uint128.Uint128 to *big.Int
-func u128ToBig(val uint128.Uint128) *big.Int {
-	hi := new(big.Int).SetUint64(val.Hi)
-	lo := new(big.Int).SetUint64(val.Lo)
-	hi.Lsh(hi, 64)
-	return hi.Or(hi, lo)
 }

@@ -6,12 +6,14 @@ import (
 	"log"
 	"math/big"
 
-	"github.com/dannwee/dbc-go/instructions"
-	"github.com/dannwee/dbc-go/math"
+	"github.com/MeteoraAg/dbc-go/instructions"
+	"github.com/MeteoraAg/dbc-go/math"
 	"github.com/gagliardetto/solana-go"
 	"github.com/gagliardetto/solana-go/rpc"
 )
 
+// GetBondingCurveProgress prints the migration threshold and the estimated quote reserve at a supplied square-root price.
+// Use DbcClient.GetBondingCurveProgress to read the current completion fraction.
 func GetBondingCurveProgress() {
 	rpcClient := rpc.New("https://api.mainnet-beta.solana.com")
 

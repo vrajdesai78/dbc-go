@@ -4,13 +4,22 @@ import (
 	"bytes"
 	"log"
 
-	"github.com/dannwee/dbc-go/common"
+	"github.com/MeteoraAg/dbc-go/common"
 	"github.com/gagliardetto/solana-go"
 )
 
-// Derives the dbc pool address
+// DeriveDbcPoolPDA returns the DBC pool address for this mint pair and config.
 func DeriveDbcPoolPDA(quoteMint, baseMint, config solana.PublicKey) solana.PublicKey {
-	// pda order: the larger public key bytes goes first
+	pool, err := FindDbcPoolPDA(quoteMint, baseMint, config)
+	if err != nil {
+		panic(err)
+	}
+	return pool
+}
+
+// FindDbcPoolPDA derives the pool using the Rust program's max_key/min_key
+// seed order. The IDL does not encode these computed seeds.
+func FindDbcPoolPDA(quoteMint, baseMint, config solana.PublicKey) (solana.PublicKey, error) {
 	var mintA, mintB solana.PublicKey
 	if bytes.Compare(quoteMint.Bytes(), baseMint.Bytes()) > 0 {
 		mintA = quoteMint
@@ -26,13 +35,10 @@ func DeriveDbcPoolPDA(quoteMint, baseMint, config solana.PublicKey) solana.Publi
 		mintB.Bytes(),
 	}
 	pda, _, err := solana.FindProgramAddress(seeds, solana.MustPublicKeyFromBase58(common.DbcProgramID))
-	if err != nil {
-		log.Fatalf("find pool PDA: %v", err)
-	}
-	return pda
+	return pda, err
 }
 
-// Derives the DAMM V1 pool address
+// DeriveDammV1PoolPDA derives the DAMM v1 pool for a fee config and mint pair.
 func DeriveDammV1PoolPDA(config, tokenAMint, tokenBMint solana.PublicKey) solana.PublicKey {
 	// Get the first and second keys based on byte comparison
 	var firstKey, secondKey solana.PublicKey
@@ -56,8 +62,18 @@ func DeriveDammV1PoolPDA(config, tokenAMint, tokenBMint solana.PublicKey) solana
 	return pda
 }
 
-// Derives the DAMM V2 pool address
+// DeriveDammV2PoolPDA derives the DAMM v2 pool for a fee config and mint pair.
+// Use FindDammV2PoolPDA to handle derivation errors without a panic.
 func DeriveDammV2PoolPDA(config, tokenAMint, tokenBMint solana.PublicKey) solana.PublicKey {
+	pda, err := FindDammV2PoolPDA(config, tokenAMint, tokenBMint)
+	if err != nil {
+		panic(err)
+	}
+	return pda
+}
+
+// FindDammV2PoolPDA derives the destination pool for a migration.
+func FindDammV2PoolPDA(config, tokenAMint, tokenBMint solana.PublicKey) (solana.PublicKey, error) {
 	// Get the first and second keys based on byte comparison
 	var firstKey, secondKey solana.PublicKey
 	if bytes.Compare(tokenAMint.Bytes(), tokenBMint.Bytes()) > 0 {
@@ -75,13 +91,10 @@ func DeriveDammV2PoolPDA(config, tokenAMint, tokenBMint solana.PublicKey) solana
 		secondKey.Bytes(),
 	}
 	pda, _, err := solana.FindProgramAddress(seeds, solana.MustPublicKeyFromBase58(common.DammV2ProgramID))
-	if err != nil {
-		log.Fatalf("find DAMM V2 pool PDA: %v", err)
-	}
-	return pda
+	return pda, err
 }
 
-// Derives the dbc token vault address
+// DeriveTokenVaultPDA returns the DBC vault for a pool and one of its mints.
 func DeriveTokenVaultPDA(pool, mint solana.PublicKey) solana.PublicKey {
 	seed := [][]byte{
 		[]byte("token_vault"),
@@ -95,7 +108,7 @@ func DeriveTokenVaultPDA(pool, mint solana.PublicKey) solana.PublicKey {
 	return pda
 }
 
-// Derives the event authority PDA
+// DeriveEventAuthorityPDA returns the authority DBC uses to emit events through CPI.
 func DeriveEventAuthorityPDA() solana.PublicKey {
 	seeds := [][]byte{[]byte("__event_authority")}
 	address, _, err := solana.FindProgramAddress(seeds, solana.MustPublicKeyFromBase58(common.DbcProgramID))
@@ -105,7 +118,7 @@ func DeriveEventAuthorityPDA() solana.PublicKey {
 	return address
 }
 
-// Derives the pool authority PDA
+// DerivePoolAuthorityPDA returns the shared authority for DBC pool vaults.
 func DerivePoolAuthorityPDA() solana.PublicKey {
 	seeds := [][]byte{[]byte("pool_authority")}
 	address, _, err := solana.FindProgramAddress(seeds, solana.MustPublicKeyFromBase58(common.DbcProgramID))
@@ -115,7 +128,7 @@ func DerivePoolAuthorityPDA() solana.PublicKey {
 	return address
 }
 
-// Derives the mint metadata address
+// DeriveMintMetadataPDA returns the Metaplex metadata account for mint.
 func DeriveMintMetadataPDA(mint solana.PublicKey) solana.PublicKey {
 	seeds := [][]byte{
 		[]byte("metadata"),
@@ -129,7 +142,7 @@ func DeriveMintMetadataPDA(mint solana.PublicKey) solana.PublicKey {
 	return pda
 }
 
-// Derives the DAMM V1 migration metadata PDA
+// DeriveDammV1MigrationMetadataPda returns the DAMM v1 migration record for a DBC pool.
 func DeriveDammV1MigrationMetadataPda(pool solana.PublicKey) solana.PublicKey {
 	seeds := [][]byte{
 		[]byte("meteora"),

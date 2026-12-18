@@ -10,10 +10,11 @@ import (
 	associatedtokenaccount "github.com/gagliardetto/solana-go/programs/associated-token-account"
 	"github.com/gagliardetto/solana-go/rpc"
 
-	"github.com/dannwee/dbc-go/helpers"
-	"github.com/dannwee/dbc-go/instructions"
+	"github.com/MeteoraAg/dbc-go/helpers"
+	"github.com/MeteoraAg/dbc-go/instructions"
 )
 
+// CreatePoolAndSwapUsdc initializes an SPL pool and buys its base token with USDC.
 func CreatePoolAndSwapUsdc() {
 	ctx := context.Background()
 	client := rpc.New("https://api.mainnet-beta.solana.com")
@@ -98,7 +99,7 @@ func CreatePoolAndSwapUsdc() {
 		baseMint,
 		quoteMint,
 		poolCreator.PublicKey(),
-		userInputTokenAccount, // using input token account as referral
+		solana.PublicKey{}, // no referral
 		amountIn,
 		1, // minOut
 	)

@@ -6,11 +6,12 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/dannwee/dbc-go/instructions"
+	"github.com/MeteoraAg/dbc-go/instructions"
 	"github.com/gagliardetto/solana-go"
 	"github.com/gagliardetto/solana-go/rpc"
 )
 
+// GetPool fetches a DBC pool by address and prints its state as JSON.
 func GetPool() {
 	rpcClient := rpc.New("https://api.mainnet-beta.solana.com")
 
