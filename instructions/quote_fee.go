@@ -1,7 +1,7 @@
 package instructions
 
 import (
-	"errors"
+	"fmt"
 	"math/big"
 
 	"github.com/MeteoraAg/dbc-go/common"
@@ -17,13 +17,13 @@ func (s SwapQuoteParams) feeRate(amount uint64, net bool) (uint64, error) {
 		point = s.CurrentTimestamp
 	}
 	if point < s.Pool.ActivationPoint {
-		return 0, errors.New("pool has not activated")
+		return 0, ErrPoolNotActive
 	}
 	elapsed := point - s.Pool.ActivationPoint
 	minimum := s.BundledInitialization && s.Config.EnableFirstSwapWithMinFee == 1 && s.Pool.HasSwap == 0 && !s.HasReferral
 	f := s.Config.PoolFees.BaseFee
 	if f.CliffFeeNumerator > common.MaxFeeNumerator {
-		return 0, errors.New("invalid starting fee")
+		return 0, fmt.Errorf("%w: invalid starting fee", ErrInvalidParams)
 	}
 	var rate uint64
 	var err error
@@ -34,7 +34,7 @@ func (s SwapQuoteParams) feeRate(amount uint64, net bool) (uint64, error) {
 		rate = f.CliffFeeNumerator
 		disabled := f.FirstFactor == 0 && f.SecondFactor == 0 && f.ThirdFactor == 0
 		if s.Config.CollectFeeMode != 0 || (!disabled && (f.FirstFactor == 0 || f.FirstFactor >= basisPoints || f.SecondFactor == 0 || f.ThirdFactor == 0)) {
-			return 0, errors.New("invalid rate limiter")
+			return 0, fmt.Errorf("%w: invalid rate limiter", ErrInvalidParams)
 		}
 		if !minimum && !disabled && s.Direction == Buy && elapsed <= f.SecondFactor {
 			limiter := rateLimiter{cliff: rate, step: uint64(f.FirstFactor) * (common.FeeDenominator / basisPoints), size: f.ThirdFactor}
@@ -45,7 +45,7 @@ func (s SwapQuoteParams) feeRate(amount uint64, net bool) (uint64, error) {
 			}
 		}
 	default:
-		return 0, errors.New("unsupported base fee mode")
+		return 0, fmt.Errorf("%w: unsupported base fee mode", ErrUnsupported)
 	}
 	if err != nil {
 		return 0, err
@@ -62,7 +62,7 @@ func (s SwapQuoteParams) feeRate(amount uint64, net bool) (uint64, error) {
 	square := m.Mul(v, v)
 	scaled := m.Add(m.Mul(square, integer(uint64(dynamic.VariableFeeControl))), integer(99_999_999_999))
 	if square.BitLen() > 128 || scaled.BitLen() > 128 {
-		return 0, errors.New("dynamic fee overflow")
+		return 0, fmt.Errorf("%w: dynamic fee overflow", ErrMathOverflow)
 	}
 	extra := scaled.Quo(scaled, integer(100_000_000_000))
 	if !extra.IsUint64() || extra.Uint64() >= common.MaxFeeNumerator-rate {
@@ -81,18 +81,18 @@ func scheduledFee(f dbc.BaseFeeConfig, elapsed uint64, minimum bool) (uint64, er
 	}
 	if f.BaseFeeMode == 0 {
 		if periods != 0 && f.ThirdFactor > f.CliffFeeNumerator/periods {
-			return 0, errors.New("linear fee underflow")
+			return 0, fmt.Errorf("%w: linear fee underflow", ErrMathOverflow)
 		}
 		return f.CliffFeeNumerator - periods*f.ThirdFactor, nil
 	}
 	if f.ThirdFactor >= basisPoints {
-		return 0, errors.New("invalid exponential reduction")
+		return 0, fmt.Errorf("%w: invalid exponential reduction", ErrInvalidParams)
 	}
 	one := m.Shl(big.NewInt(1), common.Resolution)
 	reduction := quotient(m.Mul(one, integer(f.ThirdFactor)), integer(basisPoints), false)
 	factor, err := m.Pow(new(big.Int).Sub(one, reduction), integer(periods), true)
 	if err != nil || factor.Sign() == 0 {
-		return 0, errors.New("exponential fee underflow")
+		return 0, fmt.Errorf("%w: exponential fee underflow", ErrMathOverflow)
 	}
 	return m.Shr(m.Mul(integer(f.CliffFeeNumerator), factor), common.Resolution).Uint64(), nil
 }

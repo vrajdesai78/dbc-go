@@ -147,7 +147,7 @@ func (f *quoteFixture) checkBeforeActivation(t *testing.T) {
 	for _, mode := range []instructions.SwapMode{instructions.ExactIn, instructions.ExactOut, instructions.PartialFill} {
 		p := f.snapshot(t)
 		p.Mode, p.Amount = mode, 1_000_000
-		if _, err := f.client.SwapQuote(p); err == nil || !strings.Contains(err.Error(), "not activated") {
+		if _, err := f.client.SwapQuote(p); !errors.Is(err, instructions.ErrPoolNotActive) {
 			t.Fatalf("expected inactive quote, got %v", err)
 		}
 		s := instructions.SwapParams{Pool: f.pool, Payer: f.payer.PublicKey(), Mode: mode, KeepWrappedSOL: true}

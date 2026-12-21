@@ -1,7 +1,7 @@
 package instructions
 
 import (
-	"errors"
+	"fmt"
 	"math/big"
 
 	"github.com/MeteoraAg/dbc-go/common"
@@ -47,7 +47,7 @@ func nextPrice(p, l, a *big.Int, base, buy bool) (*big.Int, error) {
 	}
 	d := m.Add(l, ap)
 	if d.Sign() <= 0 {
-		return nil, errors.New("insufficient base liquidity")
+		return nil, fmt.Errorf("%w: insufficient base liquidity", ErrInsufficientLiquidity)
 	}
 	return quotient(m.Mul(p, l), d, true), nil
 }
@@ -60,7 +60,7 @@ func (s SwapQuoteParams) walkCurve(amount uint64) (other, left uint64, price bin
 	specifiedBase := buy == exactOut
 	p, start, stop := s.Pool.SqrtPrice.BigInt(), cfg.SqrtStartPrice.BigInt(), cfg.MigrationSqrtPrice.BigInt()
 	if start.Sign() == 0 || p.Cmp(start) < 0 || p.Cmp(stop) > 0 {
-		return 0, 0, price, errors.New("invalid pool price")
+		return 0, 0, price, fmt.Errorf("%w: invalid pool price", ErrInvalidParams)
 	}
 	remaining, total := integer(amount), new(big.Int)
 	for j := range cfg.Curve {
@@ -78,7 +78,7 @@ func (s SwapQuoteParams) walkCurve(amount uint64) (other, left uint64, price bin
 			lower = cfg.Curve[i-1].SqrtPrice.BigInt()
 		}
 		if l.Sign() == 0 || lower.Sign() == 0 || upper.Cmp(lower) <= 0 {
-			return 0, 0, price, errors.New("invalid liquidity range")
+			return 0, 0, price, fmt.Errorf("%w: invalid liquidity range", ErrInvalidParams)
 		}
 		target := lower
 		if buy {
@@ -115,8 +115,11 @@ func (s SwapQuoteParams) walkCurve(amount uint64) (other, left uint64, price bin
 			break
 		}
 	}
-	if !total.IsUint64() || !remaining.IsUint64() || p.Cmp(stop) > 0 || (remaining.Sign() != 0 && s.Mode != PartialFill) {
-		return 0, 0, price, errors.New("swap exceeds available liquidity")
+	if !total.IsUint64() || !remaining.IsUint64() {
+		return 0, 0, price, ErrMathOverflow
+	}
+	if p.Cmp(stop) > 0 || (remaining.Sign() != 0 && s.Mode != PartialFill) {
+		return 0, 0, price, fmt.Errorf("%w: swap exceeds available liquidity", ErrInsufficientLiquidity)
 	}
 	return total.Uint64(), remaining.Uint64(), bin.Uint128{Lo: p.Uint64(), Hi: m.Shr(p, common.Resolution).Uint64()}, nil
 }

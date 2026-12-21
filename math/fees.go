@@ -2,10 +2,14 @@ package math
 
 import (
 	"errors"
+	"fmt"
 	"math/bits"
 
 	"github.com/MeteoraAg/dbc-go/common"
 )
+
+// ErrMathOverflow indicates a fee amount cannot fit in a uint64.
+var ErrMathOverflow = errors.New("math overflow")
 
 // SwapFees holds the three non-overlapping shares of a swap fee in token base units.
 type SwapFees struct {
@@ -63,12 +67,12 @@ func IncludeFee(net, numerator uint64, hasReferral bool) (uint64, SwapFees, erro
 func mulDivCeil(x, y, divisor uint64) (uint64, error) {
 	hi, lo := bits.Mul64(x, y)
 	if hi >= divisor {
-		return 0, errors.New("fee calculation overflows uint64")
+		return 0, fmt.Errorf("%w: fee calculation overflows uint64", ErrMathOverflow)
 	}
 	q, r := bits.Div64(hi, lo, divisor)
 	if r != 0 {
 		if q == ^uint64(0) {
-			return 0, errors.New("rounded fee calculation overflows uint64")
+			return 0, fmt.Errorf("%w: rounded fee calculation overflows uint64", ErrMathOverflow)
 		}
 		q++
 	}

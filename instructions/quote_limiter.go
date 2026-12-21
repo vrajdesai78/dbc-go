@@ -1,7 +1,7 @@
 package instructions
 
 import (
-	"errors"
+	"fmt"
 	"math/big"
 
 	"github.com/MeteoraAg/dbc-go/common"
@@ -62,23 +62,23 @@ func (r rateLimiter) fromNet(net uint64) (uint64, error) {
 		root := new(big.Int).Sub(y, new(big.Int).Sqrt(disc))
 		estimate := quotient(root, integer(2*r.step), false)
 		if !estimate.IsUint64() {
-			return 0, errors.New("rate limiter input overflow")
+			return 0, fmt.Errorf("%w: rate limiter input overflow", ErrMathOverflow)
 		}
 		gross = estimate.Uint64()
 		covered, err = r.net(gross)
 		if err != nil || covered > net {
-			return 0, errors.New("invalid rate limiter estimate")
+			return 0, fmt.Errorf("%w: invalid rate limiter estimate", ErrInvalidParams)
 		}
 		rate = r.cliff + r.step*(gross/r.size)
 	}
 	rest, _, err := m.IncludeFee(net-covered, rate, false)
 	if err != nil || rest > ^uint64(0)-gross {
-		return 0, errors.New("rate limiter input overflow")
+		return 0, fmt.Errorf("%w: rate limiter input overflow", ErrMathOverflow)
 	}
 	gross += rest
 	effective := quotient(m.Mul(integer(gross-net), integer(common.FeeDenominator)), integer(gross), true).Uint64()
 	if effective < r.cliff {
-		return 0, errors.New("rate limiter below starting fee")
+		return 0, fmt.Errorf("%w: rate limiter below starting fee", ErrInvalidParams)
 	}
 	return effective, nil
 }

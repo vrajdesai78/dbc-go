@@ -1,6 +1,9 @@
 package instructions
 
-import "testing"
+import (
+	"errors"
+	"testing"
+)
 
 // TestTransferFeeRounding checks minimum gross amounts, fee caps and overflow.
 func TestTransferFeeRounding(t *testing.T) {
@@ -13,7 +16,7 @@ func TestTransferFeeRounding(t *testing.T) {
 		}
 	}
 	fee := TransferFee{BasisPoints: 1, MaximumFee: 1}
-	if _, err := fee.gross(^uint64(0)); err == nil {
+	if _, err := fee.gross(^uint64(0)); !errors.Is(err, ErrMathOverflow) {
 		t.Fatal("accepted overflowing gross transfer")
 	}
 }

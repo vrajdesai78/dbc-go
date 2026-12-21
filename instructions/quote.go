@@ -1,7 +1,7 @@
 package instructions
 
 import (
-	"errors"
+	"fmt"
 
 	"github.com/MeteoraAg/dbc-go/common"
 	m "github.com/MeteoraAg/dbc-go/math"
@@ -27,6 +27,8 @@ const (
 
 // SwapQuoteParams contains a matching pair of account snapshots and the chain clock.
 // Amount is the requested output for ExactOut and the input budget otherwise.
+// Use token base units, Unix seconds for CurrentTimestamp and basis points for
+// SlippageBps (100 means 1%). Set HasReferral when the swap pays a referral account.
 type SwapQuoteParams struct {
 	Pool                          *common.Pool
 	Config                        *common.PoolConfig
@@ -44,7 +46,7 @@ type SwapQuoteParams struct {
 	QuoteTransferFee *TransferFee
 }
 
-// SwapQuoteResult reports actual wallet amounts in token base units.
+// SwapQuoteResult reports expected wallet amounts in token base units.
 // Only ExactOut sets MaximumAmountIn. Other modes set MinimumAmountOut.
 // Fee shares use the input mint when FeeOnInput is true, otherwise the output mint.
 type SwapQuoteResult struct {
@@ -59,37 +61,45 @@ type SwapQuoteResult struct {
 
 // SwapQuote computes a swap without RPC calls or changes to the supplied snapshots.
 func (c *DbcClient) SwapQuote(p SwapQuoteParams) (SwapQuoteResult, error) {
+	q, err := p.quote()
+	if err != nil {
+		return SwapQuoteResult{}, fmt.Errorf("quote direction %d mode %d amount %d: %w", p.Direction, p.Mode, p.Amount, err)
+	}
+	return q, nil
+}
+
+func (p SwapQuoteParams) quote() (SwapQuoteResult, error) {
 	cfg, pool := p.Config, p.Pool
 	switch {
 	case cfg == nil || pool == nil:
-		return SwapQuoteResult{}, errors.New("pool and config are required")
+		return SwapQuoteResult{}, fmt.Errorf("%w: pool and config are required", ErrInvalidParams)
 	case p.Amount == 0 || p.SlippageBps > basisPoints:
-		return SwapQuoteResult{}, errors.New("invalid swap amount or slippage")
+		return SwapQuoteResult{}, fmt.Errorf("%w: invalid swap amount or slippage", ErrInvalidParams)
 	case p.Direction > Sell || p.Mode > ExactOut:
-		return SwapQuoteResult{}, errors.New("unsupported swap direction or mode")
+		return SwapQuoteResult{}, fmt.Errorf("%w: unsupported swap direction or mode", ErrUnsupported)
 	case cfg.ActivationType > 1 || cfg.CollectFeeMode > 1 || cfg.EnableFirstSwapWithMinFee > 1:
-		return SwapQuoteResult{}, errors.New("unsupported pool configuration")
+		return SwapQuoteResult{}, fmt.Errorf("%w: unsupported pool configuration", ErrUnsupported)
 	case cfg.TransferFeeFlag > 1 || cfg.TokenType > 1 || cfg.QuoteTokenFlag > 1:
-		return SwapQuoteResult{}, errors.New("invalid token flags")
+		return SwapQuoteResult{}, fmt.Errorf("%w: invalid token flags", ErrInvalidParams)
 	case pool.IsMigrated != 0 || pool.QuoteReserve >= cfg.MigrationQuoteThreshold:
-		return SwapQuoteResult{}, errors.New("bonding curve is complete")
+		return SwapQuoteResult{}, ErrPoolCompleted
 	}
 	// The base fee is fixed before migration. The quote mint can change
 	// fees by epoch, so an offline quote needs an explicit snapshot.
 	var base, quote TransferFee
 	if cfg.TransferFeeFlag != 0 {
 		if cfg.TokenType != 1 || cfg.TransferFeeBasisPoints > 1000 {
-			return SwapQuoteResult{}, errors.New("invalid base transfer fee")
+			return SwapQuoteResult{}, fmt.Errorf("%w: invalid base transfer fee", ErrInvalidParams)
 		}
 		base = TransferFee{MaximumFee: ^uint64(0), BasisPoints: cfg.TransferFeeBasisPoints}
 	}
 	if (cfg.QuoteTokenFlag == 1) != (p.QuoteTransferFee != nil) {
-		return SwapQuoteResult{}, errors.New("supply an active quote transfer fee only for Token-2022 quote mints")
+		return SwapQuoteResult{}, fmt.Errorf("%w: supply an active quote transfer fee only for Token-2022 quote mints", ErrInvalidParams)
 	}
 	if p.QuoteTransferFee != nil {
 		quote = *p.QuoteTransferFee
 		if quote.BasisPoints > 10000 {
-			return SwapQuoteResult{}, errors.New("invalid quote transfer fee")
+			return SwapQuoteResult{}, fmt.Errorf("%w: invalid quote transfer fee", ErrInvalidParams)
 		}
 	}
 	in, out := quote, base
@@ -108,7 +118,7 @@ func (c *DbcClient) SwapQuote(p SwapQuoteParams) (SwapQuoteResult, error) {
 		return SwapQuoteResult{}, err
 	}
 	if p.Amount == 0 {
-		return SwapQuoteResult{}, errors.New("transfer fee consumes input")
+		return SwapQuoteResult{}, fmt.Errorf("%w: transfer fee consumes input", ErrInvalidParams)
 	}
 	q, err := p.curveQuote()
 	if err != nil {
@@ -123,7 +133,7 @@ func (c *DbcClient) SwapQuote(p SwapQuoteParams) (SwapQuoteResult, error) {
 	}
 	net := out.net(q.AmountOut)
 	if net == 0 {
-		return SwapQuoteResult{}, errors.New("transfer fee consumes output")
+		return SwapQuoteResult{}, fmt.Errorf("%w: transfer fee consumes output", ErrInvalidParams)
 	}
 	q.QuoteTransferFee, q.BaseTransferFee = gross-q.AmountIn, q.AmountOut-net
 	if p.Direction == Sell {
@@ -133,7 +143,7 @@ func (c *DbcClient) SwapQuote(p SwapQuoteParams) (SwapQuoteResult, error) {
 	if p.Mode == ExactOut {
 		limit := quotient(m.Mul(integer(q.AmountIn), integer(basisPoints+uint64(p.SlippageBps))), integer(basisPoints), false)
 		if !limit.IsUint64() {
-			return SwapQuoteResult{}, errors.New("maximum input overflows uint64")
+			return SwapQuoteResult{}, fmt.Errorf("%w: maximum input overflows uint64", ErrMathOverflow)
 		}
 		q.MaximumAmountIn = limit.Uint64()
 	} else {
@@ -195,7 +205,7 @@ func (p SwapQuoteParams) curveQuote() (SwapQuoteResult, error) {
 					return SwapQuoteResult{}, err
 				}
 				if q.AmountIn > p.Amount {
-					return SwapQuoteResult{}, errors.New("partial fill exceeds input budget")
+					return SwapQuoteResult{}, fmt.Errorf("%w: partial fill exceeds input budget", ErrExceededInputAmount)
 				}
 			}
 		}
@@ -212,7 +222,7 @@ func (p SwapQuoteParams) curveQuote() (SwapQuoteResult, error) {
 		inputReserve, outputReserve = outputReserve, inputReserve
 	}
 	if curveOut > outputReserve || curveIn > ^uint64(0)-inputReserve || q.AmountOut == 0 {
-		return SwapQuoteResult{}, errors.New("insufficient reserves or zero output")
+		return SwapQuoteResult{}, fmt.Errorf("%w: insufficient reserves or zero output", ErrInsufficientLiquidity)
 	}
 	return q, nil
 }
@@ -254,7 +264,7 @@ func (f TransferFee) gross(net uint64) (uint64, error) {
 		}
 	}
 	if fee > ^uint64(0)-net {
-		return 0, errors.New("transfer amount overflows uint64")
+		return 0, fmt.Errorf("%w: transfer amount overflows uint64", ErrMathOverflow)
 	}
 	return net + fee, nil
 }
