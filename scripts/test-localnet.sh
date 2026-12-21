@@ -71,6 +71,7 @@ for clock in slot timestamp; do
         echo "TestSwapActivationLocalnet/$clock/$schedule" >> "$work/expected"
     done
 done
+echo "TestCreatePoolLocalnet/capped_quote_fee" >> "$work/expected"
 for case_name in seed single_range twenty_ranges; do
     echo "TestSwapQuoteLegacyLocalnet/$case_name" >> "$work/expected"
 done
@@ -88,6 +89,7 @@ done
 
 solana-test-validator --quiet --bind-address 127.0.0.1 --ledger "$work/ledger" \
     --rpc-port 18999 --faucet-port 18998 --gossip-port 18997 --dynamic-port-range 18800-18900 \
+    --account 5674FRCfzNwwMuJQpvi4diLeJX5M6pnnD6a7zVfAGeYW instructions/testdata/quote-token-badge.json \
     --account 7F6dnUcRuyM2TwR8myT1dYypFXpPSxqwKNSFNkxyNESd instructions/testdata/damm-v2-config.json \
     --bpf-program cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG "$work/cp_amm.so" \
     --bpf-program dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN "$DBC_ACTIVATION_PROGRAM" \

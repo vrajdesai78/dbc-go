@@ -2,9 +2,12 @@ package instructions_test
 
 import (
 	"bytes"
+	"crypto/ed25519"
+	"encoding/binary"
 	"reflect"
 	"testing"
 
+	dbc "github.com/MeteoraAg/dbc-go/generated"
 	"github.com/MeteoraAg/dbc-go/helpers"
 	"github.com/MeteoraAg/dbc-go/instructions"
 	bin "github.com/gagliardetto/binary"
@@ -29,16 +32,42 @@ func TestCreatePoolLocalnet(t *testing.T) {
 			SetMintAccount(quote2022.PublicKey()).Build().SetProgramID(solana.Token2022ProgramID),
 	}, payer, quote2022)
 
+	// The validator seeds a DBC TokenBadge for this deterministic local mint.
+	// Initialize the mint itself on chain with an immutable, capped fee.
+	feeMint := &solana.Wallet{PrivateKey: solana.PrivateKey(ed25519.NewKeyFromSeed(make([]byte, ed25519.SeedSize)))}
+	const size = 165 + 1 + 4 + 108 // padded mint, account type, TLV header, TransferFeeConfig
+	// InitializeTransferFeeConfig with neither authority present.
+	data := binary.LittleEndian.AppendUint16([]byte{26, 0, 0, 0}, 200)
+	data = binary.LittleEndian.AppendUint64(data, 123)
+	rent, err = r.GetMinimumBalanceForRentExemption(ctx, size, rpc.CommitmentConfirmed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sendLocal(t, ctx, r, []solana.Instruction{
+		system.NewCreateAccountInstruction(rent, size, solana.Token2022ProgramID, payer.PublicKey(), feeMint.PublicKey()).Build(),
+		solana.NewInstruction(solana.Token2022ProgramID, solana.AccountMetaSlice{solana.Meta(feeMint.PublicKey()).WRITE()}, data),
+		token.NewInitializeMint2InstructionBuilder().SetDecimals(9).SetMintAuthority(payer.PublicKey()).
+			SetMintAccount(feeMint.PublicKey()).Build().SetProgramID(solana.Token2022ProgramID),
+	}, payer, feeMint)
+
 	for _, tc := range []struct {
 		name          string
 		mint, program solana.PublicKey
 	}{
 		{"wrapped SOL", solana.WrappedSol, solana.TokenProgramID},
 		{"Token-2022 quote", quote2022.PublicKey(), solana.Token2022ProgramID},
+		{"capped quote fee", feeMint.PublicKey(), solana.Token2022ProgramID},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			config, creator, mint := solana.NewWallet(), solana.NewWallet(), solana.NewWallet()
 			cfg := testConfig()
+			if tc.mint == feeMint.PublicKey() {
+				// DBC requires constant supply and compounding for transfer-fee mints.
+				cfg.TokenSupply = &dbc.TokenSupplyParams{PreMigrationTokenSupply: 100_000_000_000, PostMigrationTokenSupply: 100_000_000_000}
+				cfg.MigrationFeeOption = 6
+				cfg.MigratedPoolFee = dbc.MigratedPoolFee{CollectFeeMode: 2, PoolFeeBps: 100}
+				cfg.CompoundingFeeBps = 5000
+			}
 			ix, err := client.CreateConfig(ctx, instructions.CreateConfigParams{
 				Config: config.PublicKey(), Payer: payer.PublicKey(), FeeClaimer: payer.PublicKey(),
 				LeftoverReceiver: payer.PublicKey(), QuoteMint: tc.mint, ConfigParameters: cfg,
@@ -154,19 +183,21 @@ func TestCreatePoolLocalnet(t *testing.T) {
 				if _, err := client.SwapQuote(buy); err == nil {
 					t.Fatal("accepted missing quote fee information")
 				}
-				buy.QuoteTransferFee = &instructions.TransferFee{BasisPoints: 200, MaximumFee: 123}
-				capped, err := client.SwapQuote(buy)
-				if err != nil || capped.QuoteTransferFee != 123 {
-					t.Fatalf("wrong capped quote fee: %+v %v", capped, err)
+				fee := &instructions.TransferFee{}
+				if tc.mint == feeMint.PublicKey() {
+					fee = &instructions.TransferFee{BasisPoints: 200, MaximumFee: 123}
 				}
-				buy.QuoteTransferFee = &instructions.TransferFee{}
-				f.trade(t, buy, true)
+				buy.QuoteTransferFee = fee
+				if got := f.trade(t, buy, true).QuoteTransferFee; got != fee.MaximumFee {
+					t.Fatalf("buy quote transfer fee = %d, want %d", got, fee.MaximumFee)
+				}
 				sell := f.snapshot(t)
 				sell.Mode, sell.Direction, sell.Amount = instructions.ExactOut, instructions.Sell, 1_000_000
-				sell.QuoteTransferFee = &instructions.TransferFee{}
-				f.trade(t, sell, true)
+				sell.QuoteTransferFee = fee
+				if got := f.trade(t, sell, true).QuoteTransferFee; got != fee.MaximumFee {
+					t.Fatalf("sell quote transfer fee = %d, want %d", got, fee.MaximumFee)
+				}
 			}
-
 		})
 	}
 }
