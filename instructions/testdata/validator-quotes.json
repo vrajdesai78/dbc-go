@@ -1,0 +1,733 @@
+[
+  {
+    "input": 50000000,
+    "name": "TestLegacyBundledBuyLocalnet_buy_exact_in_50000000",
+    "output": 49575410,
+    "params": {
+      "Pool": {
+        "BaseReserve": 9090909091,
+        "SqrtPrice": "18446744073709551616",
+        "ActivationPoint": 117
+      },
+      "Config": {
+        "EnableFirstSwapWithMinFee": 1,
+        "SqrtStartPrice": "18446744073709551616",
+        "MigrationSqrtPrice": "20291418481080506777",
+        "MigrationQuoteThreshold": 10000000000,
+        "PoolFees": {
+          "BaseFee": {
+            "CliffFeeNumerator": 10000000,
+            "FirstFactor": 2,
+            "SecondFactor": 100,
+            "ThirdFactor": 1000000
+          }
+        },
+        "Curve": [
+          {
+            "SqrtPrice": "36893488147419103232",
+            "Liquidity": "1844674407370955161600000000000"
+          }
+        ]
+      },
+      "CurrentSlot": 117,
+      "CurrentTimestamp": 1797865413,
+      "Direction": 0,
+      "Mode": 0,
+      "Amount": 50000000,
+      "SlippageBps": 75,
+      "HasReferral": false,
+      "BundledInitialization": true,
+      "QuoteTransferFee": null
+    },
+    "price": "18455893658770111553",
+    "protocol": 80000,
+    "referral": 0,
+    "trading": 320000
+  },
+  {
+    "input": 41043599,
+    "name": "TestTransferFeeLocalnet_buy_exact_out_40000000",
+    "output": 40000000,
+    "params": {
+      "Pool": {
+        "HasSwap": 1,
+        "BaseReserve": 99924806317,
+        "QuoteReserve": 75250269,
+        "SqrtPrice": "18460625297962256465",
+        "ActivationPoint": 121
+      },
+      "Config": {
+        "TokenType": 1,
+        "TransferFeeFlag": 1,
+        "TransferFeeBasisPoints": 137,
+        "EnableFirstSwapWithMinFee": 1,
+        "SqrtStartPrice": "18446744073709551616",
+        "MigrationSqrtPrice": "20291418481080506777",
+        "MigrationQuoteThreshold": 10000000000,
+        "PoolFees": {
+          "BaseFee": {
+            "CliffFeeNumerator": 10000000
+          }
+        },
+        "Curve": [
+          {
+            "SqrtPrice": "36893488147419103232",
+            "Liquidity": "1844674407370955161600000000000"
+          }
+        ]
+      },
+      "CurrentSlot": 126,
+      "CurrentTimestamp": 1797865418,
+      "Direction": 0,
+      "Mode": 2,
+      "Amount": 40000000,
+      "SlippageBps": 75,
+      "HasReferral": false,
+      "BundledInitialization": false,
+      "QuoteTransferFee": null
+    },
+    "price": "18468120793514205678",
+    "protocol": 82087,
+    "referral": 0,
+    "trading": 328349
+  },
+  {
+    "input": 2043567,
+    "name": "TestTransferFeeLocalnet_sell_exact_out_2000000",
+    "output": 2000000,
+    "params": {
+      "Pool": {
+        "HasSwap": 1,
+        "BaseReserve": 99884250705,
+        "QuoteReserve": 115883432,
+        "SqrtPrice": "18468120793514205678",
+        "ActivationPoint": 121
+      },
+      "Config": {
+        "TokenType": 1,
+        "TransferFeeFlag": 1,
+        "TransferFeeBasisPoints": 137,
+        "EnableFirstSwapWithMinFee": 1,
+        "SqrtStartPrice": "18446744073709551616",
+        "MigrationSqrtPrice": "20291418481080506777",
+        "MigrationQuoteThreshold": 10000000000,
+        "PoolFees": {
+          "BaseFee": {
+            "CliffFeeNumerator": 10000000
+          }
+        },
+        "Curve": [
+          {
+            "SqrtPrice": "36893488147419103232",
+            "Liquidity": "1844674407370955161600000000000"
+          }
+        ]
+      },
+      "CurrentSlot": 127,
+      "CurrentTimestamp": 1797865418,
+      "Direction": 1,
+      "Mode": 2,
+      "Amount": 2000000,
+      "SlippageBps": 75,
+      "HasReferral": false,
+      "BundledInitialization": false,
+      "QuoteTransferFee": null
+    },
+    "price": "18467748131837026275",
+    "protocol": 4040,
+    "referral": 0,
+    "trading": 16163
+  },
+  {
+    "input": 10000000,
+    "name": "capped_quote_fee_buy_exact_in_10000000",
+    "output": 9898898,
+    "params": {
+      "Pool": {
+        "BaseReserve": 100000000000,
+        "SqrtPrice": "18446744073709551616",
+        "ActivationPoint": 13
+      },
+      "Config": {
+        "QuoteTokenFlag": 1,
+        "EnableFirstSwapWithMinFee": 1,
+        "SqrtStartPrice": "18446744073709551616",
+        "MigrationSqrtPrice": "20291418481080506777",
+        "MigrationQuoteThreshold": 10000000000,
+        "PoolFees": {
+          "BaseFee": {
+            "CliffFeeNumerator": 10000000
+          }
+        },
+        "Curve": [
+          {
+            "SqrtPrice": "36893488147419103232",
+            "Liquidity": "1844674407370955161600000000000"
+          }
+        ]
+      },
+      "CurrentSlot": 14,
+      "CurrentTimestamp": 1797865364,
+      "Direction": 0,
+      "Mode": 0,
+      "Amount": 10000000,
+      "SlippageBps": 75,
+      "HasReferral": false,
+      "BundledInitialization": false,
+      "QuoteTransferFee": {
+        "BasisPoints": 200,
+        "MaximumFee": 123
+      }
+    },
+    "price": "18448570278867821091",
+    "protocol": 19999,
+    "referral": 0,
+    "trading": 80000
+  },
+  {
+    "input": 1010037,
+    "name": "capped_quote_fee_sell_exact_out_1000000",
+    "output": 1000000,
+    "params": {
+      "Pool": {
+        "HasSwap": 1,
+        "BaseReserve": 99990101102,
+        "QuoteReserve": 9899878,
+        "SqrtPrice": "18448570278867821091",
+        "ActivationPoint": 13
+      },
+      "Config": {
+        "QuoteTokenFlag": 1,
+        "EnableFirstSwapWithMinFee": 1,
+        "SqrtStartPrice": "18446744073709551616",
+        "MigrationSqrtPrice": "20291418481080506777",
+        "MigrationQuoteThreshold": 10000000000,
+        "PoolFees": {
+          "BaseFee": {
+            "CliffFeeNumerator": 10000000
+          }
+        },
+        "Curve": [
+          {
+            "SqrtPrice": "36893488147419103232",
+            "Liquidity": "1844674407370955161600000000000"
+          }
+        ]
+      },
+      "CurrentSlot": 15,
+      "CurrentTimestamp": 1797865364,
+      "Direction": 1,
+      "Mode": 2,
+      "Amount": 1000000,
+      "SlippageBps": 75,
+      "HasReferral": false,
+      "BundledInitialization": false,
+      "QuoteTransferFee": {
+        "BasisPoints": 200,
+        "MaximumFee": 123
+      }
+    },
+    "price": "18448383925063035017",
+    "protocol": 2020,
+    "referral": 0,
+    "trading": 8083
+  },
+  {
+    "input": 200000,
+    "name": "exponential_sell_exact_in_200000",
+    "output": 793930,
+    "params": {
+      "Pool": {
+        "HasSwap": 1,
+        "BaseReserve": 50641129,
+        "QuoteReserve": 72266774,
+        "SqrtPrice": "36903129665124822107",
+        "ActivationPoint": 1797865386,
+        "VolatilityTracker": {
+          "VolatilityAccumulator": "100000"
+        }
+      },
+      "Config": {
+        "ActivationType": 1,
+        "CollectFeeMode": 1,
+        "SqrtStartPrice": "18446744073709551616",
+        "MigrationSqrtPrice": "36911934891492812783",
+        "MigrationQuoteThreshold": 120000000,
+        "PoolFees": {
+          "BaseFee": {
+            "BaseFeeMode": 1,
+            "CliffFeeNumerator": 10000000,
+            "FirstFactor": 2,
+            "SecondFactor": 3,
+            "ThirdFactor": 1000
+          },
+          "DynamicFee": {
+            "Initialized": 1,
+            "BinStep": 1,
+            "VariableFeeControl": 100
+          }
+        },
+        "Curve": [
+          {
+            "SqrtPrice": "36893488147419103232",
+            "Liquidity": "368934881474191032320000000"
+          },
+          {
+            "SqrtPrice": "55340232221128654848",
+            "Liquidity": "1844674407370955161600000000000"
+          }
+        ]
+      },
+      "CurrentSlot": 79,
+      "CurrentTimestamp": 1797865395,
+      "Direction": 1,
+      "Mode": 0,
+      "Amount": 200000,
+      "SlippageBps": 75,
+      "HasReferral": true,
+      "BundledInitialization": false,
+      "QuoteTransferFee": null
+    },
+    "price": "36902982014620768526",
+    "protocol": 1037,
+    "referral": 259,
+    "trading": 5188
+  },
+  {
+    "input": 50379,
+    "name": "exponential_sell_exact_out_200002",
+    "output": 200002,
+    "params": {
+      "Pool": {
+        "HasSwap": 1,
+        "BaseReserve": 48525057,
+        "QuoteReserve": 80735847,
+        "SqrtPrice": "36904691933012724230",
+        "ActivationPoint": 1797865386,
+        "VolatilityTracker": {
+          "VolatilityAccumulator": "25000"
+        }
+      },
+      "Config": {
+        "ActivationType": 1,
+        "CollectFeeMode": 1,
+        "SqrtStartPrice": "18446744073709551616",
+        "MigrationSqrtPrice": "36911934891492812783",
+        "MigrationQuoteThreshold": 120000000,
+        "PoolFees": {
+          "BaseFee": {
+            "BaseFeeMode": 1,
+            "CliffFeeNumerator": 10000000,
+            "FirstFactor": 2,
+            "SecondFactor": 3,
+            "ThirdFactor": 1000
+          },
+          "DynamicFee": {
+            "Initialized": 1,
+            "BinStep": 1,
+            "VariableFeeControl": 100
+          }
+        },
+        "Curve": [
+          {
+            "SqrtPrice": "36893488147419103232",
+            "Liquidity": "368934881474191032320000000"
+          },
+          {
+            "SqrtPrice": "55340232221128654848",
+            "Liquidity": "1844674407370955161600000000000"
+          }
+        ]
+      },
+      "CurrentSlot": 83,
+      "CurrentTimestamp": 1797865397,
+      "Direction": 1,
+      "Mode": 2,
+      "Amount": 200002,
+      "SlippageBps": 75,
+      "HasReferral": true,
+      "BundledInitialization": false,
+      "QuoteTransferFee": null
+    },
+    "price": "36904654737735843765",
+    "protocol": 261,
+    "referral": 65,
+    "trading": 1308
+  },
+  {
+    "input": 200001,
+    "name": "exponential_sell_partial_200001",
+    "output": 793944,
+    "params": {
+      "Pool": {
+        "HasSwap": 1,
+        "BaseReserve": 50341391,
+        "QuoteReserve": 73466361,
+        "SqrtPrice": "36903350949686710157",
+        "ActivationPoint": 1797865386,
+        "VolatilityTracker": {
+          "VolatilityAccumulator": "100000"
+        }
+      },
+      "Config": {
+        "ActivationType": 1,
+        "CollectFeeMode": 1,
+        "SqrtStartPrice": "18446744073709551616",
+        "MigrationSqrtPrice": "36911934891492812783",
+        "MigrationQuoteThreshold": 120000000,
+        "PoolFees": {
+          "BaseFee": {
+            "BaseFeeMode": 1,
+            "CliffFeeNumerator": 10000000,
+            "FirstFactor": 2,
+            "SecondFactor": 3,
+            "ThirdFactor": 1000
+          },
+          "DynamicFee": {
+            "Initialized": 1,
+            "BinStep": 1,
+            "VariableFeeControl": 100
+          }
+        },
+        "Curve": [
+          {
+            "SqrtPrice": "36893488147419103232",
+            "Liquidity": "368934881474191032320000000"
+          },
+          {
+            "SqrtPrice": "55340232221128654848",
+            "Liquidity": "1844674407370955161600000000000"
+          }
+        ]
+      },
+      "CurrentSlot": 81,
+      "CurrentTimestamp": 1797865396,
+      "Direction": 1,
+      "Mode": 1,
+      "Amount": 200001,
+      "SlippageBps": 75,
+      "HasReferral": true,
+      "BundledInitialization": false,
+      "QuoteTransferFee": null
+    },
+    "price": "36903203296673664345",
+    "protocol": 1037,
+    "referral": 259,
+    "trading": 5188
+  },
+  {
+    "input": 10000001,
+    "name": "linear_buy_exact_in_10000001",
+    "output": 2476646,
+    "params": {
+      "Pool": {
+        "HasSwap": 1,
+        "BaseReserve": 56330494,
+        "QuoteReserve": 49500000,
+        "SqrtPrice": "36898929936920847549",
+        "ActivationPoint": 60
+      },
+      "Config": {
+        "SqrtStartPrice": "18446744073709551616",
+        "MigrationSqrtPrice": "36911934891492812783",
+        "MigrationQuoteThreshold": 120000000,
+        "PoolFees": {
+          "BaseFee": {
+            "CliffFeeNumerator": 10000000,
+            "FirstFactor": 2,
+            "SecondFactor": 6,
+            "ThirdFactor": 1000000
+          }
+        },
+        "Curve": [
+          {
+            "SqrtPrice": "36893488147419103232",
+            "Liquidity": "368934881474191032320000000"
+          },
+          {
+            "SqrtPrice": "55340232221128654848",
+            "Liquidity": "1844674407370955161600000000000"
+          }
+        ]
+      },
+      "CurrentSlot": 66,
+      "CurrentTimestamp": 1797865389,
+      "Direction": 0,
+      "Mode": 0,
+      "Amount": 10000001,
+      "SlippageBps": 75,
+      "HasReferral": false,
+      "BundledInitialization": false,
+      "QuoteTransferFee": null
+    },
+    "price": "36900758009258552165",
+    "protocol": 18000,
+    "referral": 0,
+    "trading": 72001
+  },
+  {
+    "input": 50000000,
+    "name": "linear_buy_exact_in_50000000",
+    "output": 17373912,
+    "params": {
+      "Pool": {
+        "BaseReserve": 73704406,
+        "SqrtPrice": "18446744073709551616",
+        "ActivationPoint": 60
+      },
+      "Config": {
+        "SqrtStartPrice": "18446744073709551616",
+        "MigrationSqrtPrice": "36911934891492812783",
+        "MigrationQuoteThreshold": 120000000,
+        "PoolFees": {
+          "BaseFee": {
+            "CliffFeeNumerator": 10000000,
+            "FirstFactor": 2,
+            "SecondFactor": 6,
+            "ThirdFactor": 1000000
+          }
+        },
+        "Curve": [
+          {
+            "SqrtPrice": "36893488147419103232",
+            "Liquidity": "368934881474191032320000000"
+          },
+          {
+            "SqrtPrice": "55340232221128654848",
+            "Liquidity": "1844674407370955161600000000000"
+          }
+        ]
+      },
+      "CurrentSlot": 61,
+      "CurrentTimestamp": 1797865387,
+      "Direction": 0,
+      "Mode": 0,
+      "Amount": 50000000,
+      "SlippageBps": 75,
+      "HasReferral": false,
+      "BundledInitialization": false,
+      "QuoteTransferFee": null
+    },
+    "price": "36898929936920847549",
+    "protocol": 100000,
+    "referral": 0,
+    "trading": 400000
+  },
+  {
+    "input": 40575179,
+    "name": "linear_buy_partial_200000000",
+    "output": 10054611,
+    "params": {
+      "Pool": {
+        "HasSwap": 1,
+        "BaseReserve": 48771515,
+        "QuoteReserve": 79749427,
+        "SqrtPrice": "36904509970685986092",
+        "ActivationPoint": 60
+      },
+      "Config": {
+        "SqrtStartPrice": "18446744073709551616",
+        "MigrationSqrtPrice": "36911934891492812783",
+        "MigrationQuoteThreshold": 120000000,
+        "PoolFees": {
+          "BaseFee": {
+            "CliffFeeNumerator": 10000000,
+            "FirstFactor": 2,
+            "SecondFactor": 6,
+            "ThirdFactor": 1000000
+          }
+        },
+        "Curve": [
+          {
+            "SqrtPrice": "36893488147419103232",
+            "Liquidity": "368934881474191032320000000"
+          },
+          {
+            "SqrtPrice": "55340232221128654848",
+            "Liquidity": "1844674407370955161600000000000"
+          }
+        ]
+      },
+      "CurrentSlot": 84,
+      "CurrentTimestamp": 1797865398,
+      "Direction": 0,
+      "Mode": 1,
+      "Amount": 200000000,
+      "SlippageBps": 75,
+      "HasReferral": true,
+      "BundledInitialization": false,
+      "QuoteTransferFee": null
+    },
+    "price": "36911934891492812783",
+    "protocol": 51936,
+    "referral": 12984,
+    "trading": 259682
+  },
+  {
+    "input": 2023738,
+    "name": "single_range_buy_exact_out_2000002",
+    "output": 2000002,
+    "params": {
+      "Pool": {
+        "HasSwap": 1,
+        "BaseReserve": 209411604,
+        "QuoteReserve": 60157303,
+        "SqrtPrice": "18457841136949620808"
+      },
+      "Config": {
+        "SqrtStartPrice": "18446744073709551616",
+        "MigrationSqrtPrice": "18468880166598003077",
+        "MigrationQuoteThreshold": 120000000,
+        "PoolFees": {
+          "BaseFee": {
+            "BaseFeeMode": 2,
+            "CliffFeeNumerator": 10000000,
+            "FirstFactor": 10,
+            "SecondFactor": 108000,
+            "ThirdFactor": 1000000
+          }
+        },
+        "Curve": [
+          {
+            "SqrtPrice": "36893488147419103232",
+            "Liquidity": "1844674407370955161600000000000"
+          }
+        ]
+      },
+      "CurrentSlot": 14,
+      "CurrentTimestamp": 1797865375,
+      "Direction": 0,
+      "Mode": 2,
+      "Amount": 2000002,
+      "SlippageBps": 75,
+      "HasReferral": true,
+      "BundledInitialization": false,
+      "QuoteTransferFee": null
+    },
+    "price": "18458210523608702208",
+    "protocol": 3406,
+    "referral": 851,
+    "trading": 17031
+  },
+  {
+    "input": 50000000,
+    "name": "twenty_ranges_buy_exact_in_50000000",
+    "output": 48258046,
+    "params": {
+      "Pool": {
+        "BaseReserve": 269659874,
+        "SqrtPrice": "18446744073709551616"
+      },
+      "Config": {
+        "EnableFirstSwapWithMinFee": 1,
+        "SqrtStartPrice": "18446744073709551616",
+        "MigrationSqrtPrice": "18462850201069551616",
+        "MigrationQuoteThreshold": 120000000,
+        "PoolFees": {
+          "BaseFee": {
+            "BaseFeeMode": 2,
+            "CliffFeeNumerator": 10000000,
+            "FirstFactor": 10,
+            "SecondFactor": 108000,
+            "ThirdFactor": 1000000
+          }
+        },
+        "Curve": [
+          {
+            "SqrtPrice": "18447025548686262272",
+            "Liquidity": "2535301200456458802993406410752"
+          },
+          {
+            "SqrtPrice": "18447307023662972928",
+            "Liquidity": "2535301200456458802993406410752"
+          },
+          {
+            "SqrtPrice": "18447588498639683584",
+            "Liquidity": "2535301200456458802993406410752"
+          },
+          {
+            "SqrtPrice": "18447869973616394240",
+            "Liquidity": "2535301200456458802993406410752"
+          },
+          {
+            "SqrtPrice": "18448151448593104896",
+            "Liquidity": "2535301200456458802993406410752"
+          },
+          {
+            "SqrtPrice": "18448432923569815552",
+            "Liquidity": "2535301200456458802993406410752"
+          },
+          {
+            "SqrtPrice": "18448714398546526208",
+            "Liquidity": "2535301200456458802993406410752"
+          },
+          {
+            "SqrtPrice": "18448995873523236864",
+            "Liquidity": "2535301200456458802993406410752"
+          },
+          {
+            "SqrtPrice": "18449277348499947520",
+            "Liquidity": "2535301200456458802993406410752"
+          },
+          {
+            "SqrtPrice": "18449558823476658176",
+            "Liquidity": "2535301200456458802993406410752"
+          },
+          {
+            "SqrtPrice": "18449840298453368832",
+            "Liquidity": "2535301200456458802993406410752"
+          },
+          {
+            "SqrtPrice": "18450121773430079488",
+            "Liquidity": "2535301200456458802993406410752"
+          },
+          {
+            "SqrtPrice": "18450403248406790144",
+            "Liquidity": "2535301200456458802993406410752"
+          },
+          {
+            "SqrtPrice": "18450684723383500800",
+            "Liquidity": "2535301200456458802993406410752"
+          },
+          {
+            "SqrtPrice": "18450966198360211456",
+            "Liquidity": "2535301200456458802993406410752"
+          },
+          {
+            "SqrtPrice": "18451247673336922112",
+            "Liquidity": "2535301200456458802993406410752"
+          },
+          {
+            "SqrtPrice": "18451529148313632768",
+            "Liquidity": "2535301200456458802993406410752"
+          },
+          {
+            "SqrtPrice": "18451810623290343424",
+            "Liquidity": "2535301200456458802993406410752"
+          },
+          {
+            "SqrtPrice": "18452092098267054080",
+            "Liquidity": "2535301200456458802993406410752"
+          },
+          {
+            "SqrtPrice": "36893488147419103232",
+            "Liquidity": "2535301200456458802993406410752"
+          }
+        ]
+      },
+      "CurrentSlot": 19,
+      "CurrentTimestamp": 1797865377,
+      "Direction": 0,
+      "Mode": 0,
+      "Amount": 50000000,
+      "SlippageBps": 75,
+      "HasReferral": false,
+      "BundledInitialization": false,
+      "QuoteTransferFee": null
+    },
+    "price": "18453223434528751616",
+    "protocol": 345000,
+    "referral": 0,
+    "trading": 1380000
+  }
+]
