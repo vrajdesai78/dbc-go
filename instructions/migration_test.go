@@ -1,6 +1,7 @@
 package instructions_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/MeteoraAg/dbc-go/common"
@@ -56,9 +57,24 @@ func TestMigrationLocalnet(t *testing.T) {
 	if _, err := f.client.MigrateToDammV2(f.ctx, params); err == nil {
 		t.Fatal("premature migration")
 	}
+	// Each small exact-out buy rounds its quote cost up. The accumulated
+	// rounding leaves real quote tokens above the threshold at completion.
+	for range 8 {
+		buy := f.snapshot(t)
+		buy.Mode, buy.Amount = instructions.ExactOut, 1000
+		f.trade(t, buy, false)
+	}
 	p := f.snapshot(t)
 	p.Amount, p.Mode = 150_000_000, instructions.PartialFill
 	f.trade(t, p, false)
+	reserve := f.snapshot(t).Pool.QuoteReserve
+	if reserve < cfg.MigrationQuoteThreshold+5 {
+		t.Fatalf("expected positive surplus for both roles, reserve %d", reserve)
+	}
+	surplus := reserve - cfg.MigrationQuoteThreshold
+	shared := surplus * 80 / 100
+	creator := shared * uint64(cfg.CreatorTradingFeePercentage) / 100
+	shares := [2]uint64{shared - creator, creator}
 	ixs, err := f.client.MigrateToDammV2(f.ctx, params)
 	if err != nil {
 		t.Fatal(err)
@@ -86,13 +102,30 @@ func TestMigrationLocalnet(t *testing.T) {
 		if got := f.balance(t, f.quote) - before; got != want {
 			t.Fatalf("migration fee %d, want %d", got, want)
 		}
+		before = f.balance(t, f.quote)
 		ixs, err = f.client.WithdrawSurplus(f.ctx, req)
 		if err != nil {
 			t.Fatal(err)
 		}
 		sendLocal(t, f.ctx, f.r, ixs, f.payer)
+		if got := f.balance(t, f.quote) - before; got != shares[role] {
+			t.Fatalf("role %d surplus = %d, want %d", role, got, shares[role])
+		}
+		tx := signedLocal(t, f.ctx, f.r, ixs, f.payer)
+		sim, err := f.r.SimulateTransactionWithOpts(f.ctx, tx, &rpc.SimulateTransactionOpts{SigVerify: true, Commitment: rpc.CommitmentConfirmed})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if sim.Value.Err == nil || !strings.Contains(strings.Join(sim.Value.Logs, " "), "SurplusHasBeenWithdraw") {
+			t.Fatalf("unexpected repeat withdrawal result: %v", sim.Value.Logs)
+		}
 	}
 	state := f.snapshot(t).Pool
+	// The protocol's share remains in the vault with unclaimed fees.
+	fees := state.ProtocolQuoteFee + state.CreatorQuoteFee + state.PartnerQuoteFee + state.ProtocolMigrationQuoteFeeAmount
+	if got, want := f.balance(t, state.QuoteVault), fees+(surplus-shared); got != want {
+		t.Fatalf("remaining quote vault = %d, want fees %d plus protocol surplus %d", got, fees, surplus-shared)
+	}
 	if state.IsCreatorWithdrawSurplus == 0 || state.IsPartnerWithdrawSurplus == 0 {
 		t.Fatal("missing surplus flags")
 	}

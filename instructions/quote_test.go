@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -67,6 +68,7 @@ func quoteConfig(mode, collect uint8, minimum bool) dbc.ConfigParameters {
 }
 
 type quoteFixture struct {
+	legacy                               bool
 	ctx                                  context.Context
 	client                               *instructions.DbcClient
 	r                                    *rpc.Client
@@ -179,6 +181,16 @@ func (f *quoteFixture) exercise(t *testing.T) {
 	}
 	first := f.trade(t, p, false)
 	fee := f.cfg.PoolFees.BaseFee
+	if fee.BaseFeeMode == 2 {
+		legacy := *f
+		legacy.legacy = true
+		buy := legacy.snapshot(t)
+		buy.Amount, buy.HasReferral = 3_000_000, true
+		if buy.CurrentSlot-buy.Pool.ActivationPoint > fee.SecondFactor {
+			t.Fatal("rate limiter expired")
+		}
+		legacy.trade(t, buy, false)
+	}
 	if fee.BaseFeeMode == 2 && f.cfg.Curve[19].Liquidity.BigInt().Sign() != 0 {
 		// f.trade also checks that the confirmed on-chain price matches this quote.
 		if first.NextSqrtPrice.BigInt().Cmp(f.cfg.Curve[18].SqrtPrice.BigInt()) <= 0 {
@@ -219,8 +231,8 @@ func (f *quoteFixture) exercise(t *testing.T) {
 	}
 	p = f.snapshot(t)
 	p.Amount = 200_000_000
-	if _, err := f.client.SwapQuote(p); err == nil {
-		t.Fatal("oversized exact input accepted")
+	if _, err := f.client.SwapQuote(p); !errors.Is(err, instructions.ErrInsufficientLiquidity) {
+		t.Fatalf("expected liquidity error, got %v", err)
 	}
 	p.Mode = instructions.PartialFill
 	p.HasReferral = true
@@ -230,7 +242,7 @@ func (f *quoteFixture) exercise(t *testing.T) {
 	}
 	completed := f.snapshot(t)
 	completed.Amount = 1_000_000
-	if _, err := f.client.SwapQuote(completed); err == nil {
+	if _, err := f.client.SwapQuote(completed); !errors.Is(err, instructions.ErrPoolCompleted) {
 		t.Fatal("accepted completed pool")
 	}
 }
@@ -291,6 +303,24 @@ func (f *quoteFixture) execute(t *testing.T, p instructions.SwapQuoteParams, rej
 			params.AmountOut, params.MaxIn = p.Amount, limit
 		} else {
 			params.AmountIn, params.MinOut = p.Amount, limit
+		}
+		if f.legacy {
+			if p.Mode != instructions.ExactIn {
+				t.Fatal("legacy swap requires exact input")
+			}
+			params.Config, params.BaseMint, params.QuoteMint = before.Config, before.BaseMint, f.cfg.QuoteMint
+			params.BaseVault, params.QuoteVault = before.BaseVault, before.QuoteVault
+			params.InputTokenAccount, params.OutputTokenAccount = in, out
+			if p.BundledInitialization {
+				// The mint only exists after the preceding initialization executes.
+				ix := instructions.Swap(before.Config, f.pool, in, out, before.BaseVault, before.QuoteVault, before.BaseMint, f.cfg.QuoteMint, params.Payer, ref, p.Amount, limit)
+				return []solana.Instruction{ata.NewCreateInstruction(params.Payer, params.Payer, before.BaseMint).Build(), ix}
+			}
+			ix, err := instructions.SwapWithRPC(f.ctx, f.r, params)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return []solana.Instruction{ix}
 		}
 		ixs, err := f.client.Swap(f.ctx, params)
 		if err != nil {
@@ -385,7 +415,7 @@ func TestSwapQuoteBundledLocalnet(t *testing.T) {
 						if minimum && !ref {
 							wantBps = schedule.minimumBps
 						}
-						checkBundledBuy(t, cfg, swap.mode, ref, wantBps)
+						newQuoteFixture(t).checkBundledBuy(t, cfg, swap.mode, ref, wantBps)
 					})
 				}
 			}
@@ -393,9 +423,8 @@ func TestSwapQuoteBundledLocalnet(t *testing.T) {
 	}
 }
 
-func checkBundledBuy(t *testing.T, cfg dbc.ConfigParameters, mode instructions.SwapMode, ref bool, wantBps uint64) {
+func (f *quoteFixture) checkBundledBuy(t *testing.T, cfg dbc.ConfigParameters, mode instructions.SwapMode, ref bool, wantBps uint64) {
 	t.Helper()
-	f := newQuoteFixture(t)
 	key, mint, init := f.prepare(t, cfg)
 	owner, recipient := f.payer.PublicKey(), solana.NewWallet().PublicKey()
 	base := mint.PublicKey()
@@ -421,4 +450,13 @@ func checkBundledBuy(t *testing.T, cfg dbc.ConfigParameters, mode instructions.S
 	if got := q.TradingFee + q.ProtocolFee + q.ReferralFee; got != want {
 		t.Fatalf("bundled fee = %d, want %d (%d bps on %d)", got, want, wantBps, q.AmountIn)
 	}
+}
+
+// TestLegacyBundledBuyLocalnet checks the offline SPL builder with a first-buy discount.
+func TestLegacyBundledBuyLocalnet(t *testing.T) {
+	f := newQuoteFixture(t)
+	f.legacy = true
+	cfg := testConfig()
+	cfg.PoolFees.BaseFee = dbc.BaseFeeParameters{CliffFeeNumerator: 10_000_000, FirstFactor: 2, SecondFactor: 100, ThirdFactor: 1_000_000}
+	f.checkBundledBuy(t, cfg, instructions.ExactIn, false, 80)
 }
