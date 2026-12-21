@@ -10,28 +10,28 @@ const (
 	Down
 )
 
-// BaseFeeConfig aliases the generated BaseFeeConfig type.
+// BaseFeeConfig stores the starting fee and the parameters for its schedule or rate limiter.
 type BaseFeeConfig = dbc.BaseFeeConfig
 
-// DynamicFeeConfig aliases the generated DynamicFeeConfig type.
+// DynamicFeeConfig controls how volatility changes the swap fee.
 type DynamicFeeConfig = dbc.DynamicFeeConfig
 
-// PoolFeesConfig aliases the generated PoolFeesConfig type.
+// PoolFeesConfig groups the base and dynamic fee settings for a pool.
 type PoolFeesConfig = dbc.PoolFeesConfig
 
-// LiquidityDistributionConfig aliases the generated LiquidityDistributionConfig type.
+// LiquidityDistributionConfig pairs a range’s upper square-root price with its liquidity.
 type LiquidityDistributionConfig = dbc.LiquidityDistributionConfig
 
-// LockedVestingConfig aliases the generated LockedVestingConfig type.
+// LockedVestingConfig defines when locked base tokens become available and how much each period releases.
 type LockedVestingConfig = dbc.LockedVestingConfig
 
-// PoolConfig aliases the generated PoolConfig type.
+// PoolConfig holds the curve, fee rules and migration settings shared by pools.
 type PoolConfig = dbc.PoolConfig
 
-// VolatilityTracker aliases the generated VolatilityTracker type.
+// VolatilityTracker records the pool’s volatility accumulator and reference values for dynamic fees.
 type VolatilityTracker = dbc.VolatilityTracker
 
-// PoolMetrics aliases the generated PoolMetrics type.
+// PoolMetrics tracks cumulative protocol and trading fees separately for each mint.
 type PoolMetrics = dbc.PoolMetrics
 
 // Pool exposes the state inside a VirtualPool account without its discriminator.

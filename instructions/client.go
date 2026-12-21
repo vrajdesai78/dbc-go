@@ -1,3 +1,6 @@
+// Package instructions reads Meteora DBC pools, quotes swaps and builds Solana instructions.
+// Reuse a DbcClient for RPC calls. SwapQuote uses caller-supplied state and chain time.
+// The caller assembles, signs and submits transactions.
 package instructions
 
 import (

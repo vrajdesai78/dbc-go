@@ -1,38 +1,48 @@
 # Meteora DBC Go SDK
 
-Create and trade tokens on Meteora's [Dynamic Bonding Curve](https://github.com/MeteoraAg/dynamic-bonding-curve)
-program on Solana. The SDK reads pool state, calculates quotes offline and
-builds unsigned instructions. Your application signs and sends transactions.
+Use Go to launch tokens, read pools and trade on Meteora's
+[Dynamic Bonding Curve](https://github.com/MeteoraAg/dynamic-bonding-curve)
+program on Solana. The SDK calculates quotes offline and builds instructions.
+Your application signs and sends the transaction.
 
-[Install](#install) · [Get a quote](#get-a-quote) · [Run the Devnet example](#run-the-devnet-example) · [Client guide](#client-guide) · [Tests](#run-the-tests) · [Codama](#regenerate-the-bindings)
+[Install](#install) · [Quote without a wallet](#get-a-quote) · [Launch and trade on Devnet](#run-the-devnet-example) · [Client guide](#client-guide) · [Tests](#run-the-tests) · [Codama](#regenerate-the-bindings)
 
 ## Install
 
-Use [Go 1.26 or later](https://go.dev/doc/install). The SDK uses
-`github.com/gagliardetto/solana-go` v1.26.0. The generated bindings are
-included, so you only need Go to use the SDK.
+Use [Go 1.26 or later](https://go.dev/doc/install). The SDK includes the
+generated bindings. The [Solana Foundation SDK](https://github.com/solana-foundation/solana-go/blob/v1.26.0/go.mod)
+uses the module path `github.com/gagliardetto/solana-go` at v1.26.0.
 
-**From this branch:** download or clone the branch containing this README.
-Open a terminal in the SDK root, where `go.mod` and `instructions/` live.
-These commands create a separate Go application next to the SDK.
+Create a Go project, or skip the first three commands if you already have one.
 
 ```bash
-SDK_DIR="$(pwd)"
-mkdir ../dbc-quickstart
-cd ../dbc-quickstart
+mkdir dbc-quickstart
+cd dbc-quickstart
 go mod init example.com/dbc-quickstart
-go mod edit -replace="github.com/MeteoraAg/dbc-go=$SDK_DIR"
+go mod edit -replace=github.com/MeteoraAg/dbc-go=github.com/vrajdesai78/dbc-go@v0.0.0-20261221065627-135100a9d78c
 go get github.com/MeteoraAg/dbc-go/instructions@v0.0.0
 ```
 
-For an existing Go module, set `SDK_DIR` to the absolute path of this checkout
-and run only the last two commands from your application root. The local
-`replace` points Go at the checkout. Here `v0.0.0` is a placeholder for this
-unpublished version. Keep the checkout available while using it.
+The `replace` directive tells Go to fetch [this revision of the fork](https://github.com/vrajdesai78/dbc-go/tree/135100a9d78c670824454c8f36377225e81dffec)
+while keeping the original `github.com/MeteoraAg/dbc-go` import path.
+The replacement selects the revision, so `v0.0.0` is a placeholder.
+
+<details>
+<summary>Use a local checkout instead</summary>
+
+From your application's Go module, point Go at the directory containing the
+SDK's `go.mod`. Replace the example path with your own.
+
+```bash
+go mod edit -replace="github.com/MeteoraAg/dbc-go=/absolute/path/to/dbc-go"
+go get github.com/MeteoraAg/dbc-go/instructions@v0.0.0
+```
+
+</details>
 
 ## Get a quote
 
-Save this complete program as `main.go` in `dbc-quickstart`. It quotes a
+Save this as `main.go` in your application directory. It quotes a
 **0.01 SOL buy** with **1% slippage** on an existing Devnet pool. You don't
 need a wallet or any SOL.
 
@@ -114,7 +124,7 @@ go mod tidy
 go run .
 ```
 
-A sample run printed the following. Amounts change as people trade.
+Example output varies with pool state.
 
 ```text
 Spend 10000000 lamports for 9897060 base units (minimum 9798089)
@@ -145,14 +155,16 @@ solana-keygen pubkey "$HOME/.config/solana/dbc-devnet.json"
 ```
 
 Fund the **public address** at the [Solana faucet](https://faucet.solana.com).
-Return to the SDK root (`cd "$SDK_DIR"` from the quickstart). Set both
-variables, adjusting the path if you already have a test wallet.
+Use a dedicated Devnet wallet. From your application directory, run the
+example at the same revision you installed.
 
 ```bash
 export SOLANA_RPC_URL=https://api.devnet.solana.com
 export SOLANA_KEYPAIR_PATH="$HOME/.config/solana/dbc-devnet.json"
-go run ./examples/devnet
+go run github.com/MeteoraAg/dbc-go/examples/devnet
 ```
+
+From an SDK checkout, the equivalent command is `go run ./examples/devnet`.
 
 The program prints the addresses and each transaction signature, then waits
 for confirmation before the next step. The offline quote has no signature.
@@ -171,6 +183,9 @@ requests and call `client.Close()` on shutdown. Reads use confirmed commitment.
 For writes, keep each returned instruction slice in order in one transaction.
 Add a recent blockhash and fee payer, collect signatures, submit and confirm.
 See the [signing and confirmation helper](./examples/devnet/main.go#L149).
+
+For parameter types and field comments, run `go doc github.com/MeteoraAg/dbc-go/instructions.SwapParams`
+from your Go module.
 
 ### Read pools
 
@@ -250,11 +265,56 @@ limiters. It returns an error before activation or after curve completion.
   trade, no referral and a top-level initialization in the same transaction.
   See the [bundled buy test](./instructions/quote_test.go) for the initial snapshot.
 
-The legacy `instructions.Swap` assumes classic SPL mints. Use
-`instructions.SwapWithRPC` for the legacy instruction with mint owner
-lookup, or `client.Swap` for the current `swap2` builder.
+Use `client.Swap` for `swap2`. For legacy swaps, `instructions.SwapWithRPC`
+looks up both mint owners. The offline `instructions.Swap` assumes classic SPL
+mints. Both legacy builders support exact input and include the instructions
+sysvar for fee checks. Use `client.Swap` for exact output, partial fills,
+transfer hooks and automatic account setup.
 
 </details>
+
+### Reuse a pool snapshot
+
+Use the local checkout instructions above for this API. The pinned revision
+`135100a` predates it. For an existing pool, `GetSwapSnapshot` discovers the
+config and mints, then reads them again with the pool and clock in one
+confirmed RPC response. `Slot()` identifies that response. The snapshot
+checks the pool address and mint owners and selects the active Token-2022
+fee for the observed epoch.
+
+```go
+snapshot, err := client.GetSwapSnapshot(ctx, address)
+if err != nil {
+	return err
+}
+request := instructions.QuoteRequest{
+	Direction: instructions.Buy, Mode: instructions.ExactIn,
+	Amount: 10_000_000, SlippageBps: 100,
+}
+q, err := snapshot.Quote(request)
+if err != nil {
+	return err
+}
+ixs, err := client.SwapFromSnapshot(ctx, snapshot, instructions.SwapParams{
+	Pool: address, Payer: trader, Direction: request.Direction, Mode: request.Mode,
+	AmountIn: request.Amount, MinOut: q.MinimumAmountOut,
+})
+if err != nil {
+	return err
+}
+fmt.Printf("Slot %d, %d instructions\n", snapshot.Slot(), len(ixs))
+```
+
+`Quote` runs offline. `SwapFromSnapshot` reuses the resolved accounts and
+may fetch rent for temporary WSOL. Refresh the snapshot before signing if
+another trade, a fee period or an epoch boundary could change the result.
+Use the original `SwapQuote` and `Swap` for a buy bundled with pool creation.
+
+Use `errors.Is(err, instructions.ErrPoolNotActive)` to distinguish an early
+trade from a completed curve (`ErrPoolCompleted`). Other quote and swap errors
+include `ErrInvalidParams`, `ErrUnsupported`, `ErrPoolConfigMismatch`,
+`ErrInsufficientLiquidity`, `ErrExceededInputAmount` and `ErrMathOverflow`.
+RPC errors retain the underlying cause.
 
 ### Create a config and a pool
 
@@ -338,13 +398,14 @@ For each claim, `Payer` and `Receiver` default to the claimer. Both payer and
 claimer sign. Native SOL payouts include the temporary account's rent refund.
 Set `KeepWrappedSOL: true` to receive WSOL. Transferring the creator role
 also transfers access to unclaimed creator fees. Mint and metadata authorities
-stay unchanged. See the [claim and transfer test](./instructions/claim_test.go).
+stay unchanged. See the [claim and transfer test](./instructions/claim_test.go) and
+[creator transfer example](./examples/transfer_pool_creator.go).
 
 ### Partner metadata and migration
 
 | Call | How to use it |
 | --- | --- |
-| `client.CreatePartnerMetadata(profile)` | Set `Payer`, `FeeClaimer`, `Name`, `Website` and `Logo` in `instructions.PartnerMetadataParams`. Both wallets sign once. |
+| `client.CreatePartnerMetadata(profile)` | Set `Payer`, `FeeClaimer`, `Name`, `Website` and `Logo` in `instructions.PartnerMetadataParams`. The payer and fee claimer sign. |
 | `client.GetPartnerMetadata(ctx, feeClaimer)` | Read the profile by fee claimer public key. |
 | `client.MigrateToDammV2(ctx, params)` | After the threshold, supply `Pool`, `Payer`, `FirstPositionMint` and `SecondPositionMint` in `instructions.MigrateToDammV2Params`. The payer and both fresh mint keypairs sign. |
 | `client.WithdrawMigrationFee(ctx, request)` | Withdraw the signer's migration fee share once the curve is complete. |
@@ -357,9 +418,12 @@ token account, including WSOL. See the [migration test](./instructions/migration
 
 ## Run the tests
 
-From the SDK root, run the full suite with a disposable local validator.
+Run the full suite from an SDK checkout. Skip the first two commands if you
+already have the branch checked out.
 
 ```bash
+git clone --branch dbc-go-sdk --single-branch https://github.com/vrajdesai78/dbc-go.git
+cd dbc-go
 ./scripts/test-localnet.sh
 ```
 
@@ -370,17 +434,36 @@ on exit. Leave RPC ports 18999 and 19009 free.
 
 The suite compares quotes with executed swaps, checks both activation clocks,
 and exercises legacy pools, Token-2022, fees, creator transfers and migration.
+The migration test uses small exact-output buys to accumulate a positive
+surplus, checks both payouts and simulates repeat withdrawals. The Devnet
+receipts above cover the basic launch and buy. The optional features were
+tested on localnet. DAMM v1 migration and post-migration trading are outside
+this client.
+
 The command fails on skipped tests or missing required results. Plain
 `go test ./...` can skip localnet tests when the validator environment is absent.
 
 <details>
 <summary>Fixtures and offline runs</summary>
 
+Run `go test ./instructions -run '^Test(TypeScript|Validator)Quotes$'` to
+replay two sets of quotes without a validator or a wallet.
+
+- [TypeScript](./instructions/testdata/typescript-quotes.json) contains the
+  Devnet accounts and clock from slot 534265452. All 12 expected results were
+  checked against `swapQuote2` at SDK revision `a13081c`.
+- [Validator](./instructions/testdata/validator-quotes.json) contains pricing
+  inputs from 13 signed localnet trades against the pinned Rust program.
+  Expected values come from wallet and referral balance changes, fee counter
+  deltas and the confirmed pool price. The cases include legacy rate limits,
+  range crossings, transfer fees and a discounted first buy.
+
 The runner verifies SHA-256 checksums for four [pinned program binaries](https://github.com/MeteoraAg/dynamic-bonding-curve-sdk/tree/a13081cb03131fc12a36eb6c4ebd04235ca5824b/packages/dynamic-bonding-curve/tests/fixtures).
 Set `FIXTURES` to a directory containing `dynamic_bonding_curve.so`, `cp_amm.so`,
 `metaplex.so` and `transfer_hook_counter.so` to use local copies. Cache Go
 dependencies first for offline runs. The [DAMM v2 config](./instructions/testdata/damm-v2-config.json)
-is a public 25 bps Devnet account snapshot.
+is a public 25 bps Devnet account snapshot. The [test token badge](./instructions/testdata/quote-token-badge.json)
+lets the validator accept a Token-2022 quote mint with a capped transfer fee.
 
 The [activation tests](./instructions/activation_test.go) move activation
 points into the future on a seeded validator. The [legacy tests](./instructions/quote_legacy_test.go)
@@ -408,5 +491,7 @@ for program `dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN`.
 The only IDL change renames `_padding_0` to `_padding_0b` in
 `MeteoraDammMigrationMetadata` to avoid a Go field collision. Field order
 and types are unchanged. The script adds Borsh option tags to `TokenSupply`
-and `DynamicFee` so nested options encode correctly. Regeneration replaces
+and `DynamicFee` so nested options encode correctly. It also shares the
+`PoolConfig` field encoder and decoder with `ConfigWithTransferHook`.
+Only the outer account carries a discriminator. Regeneration replaces
 [generated/](./generated/). Keep edits in the IDL or generation script.
