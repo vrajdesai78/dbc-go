@@ -17,7 +17,7 @@ import (
 // together with Payer's signature. The client never signs or sends a trade.
 func (c *DbcClient) Swap(ctx context.Context, p SwapParams) ([]solana.Instruction, error) {
 	if p.Payer.IsZero() || p.Direction > Sell {
-		return nil, fmt.Errorf("a swap requires a payer and valid direction")
+		return nil, fmt.Errorf("%w: a swap requires a payer and valid direction", ErrInvalidParams)
 	}
 	params, err := p.swap2Amounts()
 	if err != nil {
@@ -44,6 +44,10 @@ func (c *DbcClient) Swap(ctx context.Context, p SwapParams) ([]solana.Instructio
 		}
 	}
 
+	return c.buildResolvedSwap(ctx, p, params, cfg, baseProgram, quoteProgram)
+}
+
+func (c *DbcClient) buildResolvedSwap(ctx context.Context, p SwapParams, params dbc.SwapParameters2, cfg *common.PoolConfig, baseProgram, quoteProgram solana.PublicKey) ([]solana.Instruction, error) {
 	ixs, cleanup, err := c.prepareSwapAccounts(ctx, &p, baseProgram, quoteProgram)
 	if err != nil {
 		return nil, err
@@ -94,18 +98,18 @@ func (p SwapParams) buildSwap2(params dbc.SwapParameters2, accounts solana.Accou
 func (c *DbcClient) resolveSwapPool(ctx context.Context, p *SwapParams) (*common.PoolConfig, error) {
 	if p.BundledInitialization {
 		if p.Config.IsZero() || p.BaseMint.IsZero() || p.Direction != Buy {
-			return nil, fmt.Errorf("bundled buy requires config and new base mint")
+			return nil, fmt.Errorf("%w: bundled buy requires config and new base mint", ErrInvalidParams)
 		}
 	} else {
 		if p.Pool.IsZero() {
-			return nil, fmt.Errorf("missing swap pool")
+			return nil, fmt.Errorf("%w: missing swap pool", ErrInvalidParams)
 		}
 		pool, err := c.GetPool(ctx, p.Pool)
 		if err != nil {
 			return nil, err
 		}
 		if (!p.Config.IsZero() && p.Config != pool.Config) || (!p.BaseMint.IsZero() && p.BaseMint != pool.BaseMint) {
-			return nil, fmt.Errorf("config or base mint does not match pool")
+			return nil, fmt.Errorf("%w: config or base mint does not match pool", ErrPoolConfigMismatch)
 		}
 		p.Config, p.BaseMint = pool.Config, pool.BaseMint
 		p.BaseVault, p.QuoteVault = pool.BaseVault, pool.QuoteVault
@@ -122,7 +126,7 @@ func (c *DbcClient) resolveSwapPool(ctx context.Context, p *SwapParams) (*common
 		return nil, err
 	}
 	if !p.QuoteMint.IsZero() && p.QuoteMint != cfg.QuoteMint {
-		return nil, fmt.Errorf("quote mint does not match config")
+		return nil, fmt.Errorf("%w: quote mint does not match config", ErrPoolConfigMismatch)
 	}
 	p.QuoteMint = cfg.QuoteMint
 
@@ -135,7 +139,7 @@ func (c *DbcClient) resolveSwapPool(ctx context.Context, p *SwapParams) (*common
 			return nil, err
 		}
 		if !p.Pool.IsZero() && pool != p.Pool {
-			return nil, fmt.Errorf("wrong bundled pool address")
+			return nil, fmt.Errorf("%w: wrong bundled pool address", ErrPoolConfigMismatch)
 		}
 		p.Pool = pool
 		p.BaseVault = helpers.DeriveTokenVaultPDA(pool, p.BaseMint)
@@ -191,16 +195,16 @@ func (p SwapParams) swap2Amounts() (dbc.SwapParameters2, error) {
 	switch p.Mode {
 	case ExactIn, PartialFill:
 		if p.AmountIn == 0 || p.AmountOut != 0 || p.MaxIn != 0 {
-			return params, fmt.Errorf("exact-in and partial-fill require positive AmountIn and only allow MinOut as the limit")
+			return params, fmt.Errorf("%w: exact-in and partial-fill require positive AmountIn and only allow MinOut as the limit", ErrInvalidParams)
 		}
 		params.Amount0, params.Amount1 = p.AmountIn, p.MinOut
 	case ExactOut:
 		if p.AmountOut == 0 || p.MaxIn == 0 || p.AmountIn != 0 || p.MinOut != 0 {
-			return params, fmt.Errorf("exact-out requires AmountOut and MaxIn only")
+			return params, fmt.Errorf("%w: exact-out requires AmountOut and MaxIn only", ErrInvalidParams)
 		}
 		params.Amount0, params.Amount1 = p.AmountOut, p.MaxIn
 	default:
-		return params, fmt.Errorf("unsupported swap mode %d", p.Mode)
+		return params, fmt.Errorf("%w: swap mode %d", ErrUnsupported, p.Mode)
 	}
 	return params, nil
 }

@@ -2,6 +2,8 @@ package instructions_test
 
 import (
 	"encoding/binary"
+	"errors"
+	"reflect"
 	"testing"
 
 	dbc "github.com/MeteoraAg/dbc-go/generated"
@@ -73,6 +75,24 @@ func TestSwapNativeLocalnet(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			snapshot, err := f.client.GetSwapSnapshot(f.ctx, f.pool)
+			if err != nil || snapshot.Slot() == 0 {
+				t.Fatalf("snapshot: %v", err)
+			}
+			request := instructions.QuoteRequest{Direction: p.Direction, Mode: p.Mode, Amount: p.Amount, SlippageBps: p.SlippageBps}
+			got, err := snapshot.Quote(request)
+			if err != nil || got != q {
+				t.Fatalf("snapshot quote %+v, want %+v: %v", got, q, err)
+			}
+			wrong := s
+			wrong.Config = owner
+			if _, err := f.client.SwapFromSnapshot(f.ctx, snapshot, wrong); !errors.Is(err, instructions.ErrPoolConfigMismatch) {
+				t.Fatalf("config mismatch: %v", err)
+			}
+			built, err := f.client.SwapFromSnapshot(f.ctx, snapshot, s)
+			if err != nil || !reflect.DeepEqual(ixs, built) {
+				t.Fatalf("snapshot swap differs: %v", err)
+			}
 			if p.Mode == instructions.ExactOut {
 				rent, err := f.r.GetMinimumBalanceForRentExemption(f.ctx, 165, rpc.CommitmentConfirmed)
 				if err != nil {
@@ -84,7 +104,10 @@ func TestSwapNativeLocalnet(t *testing.T) {
 				}
 			}
 			beforeSOL, beforeBase := lamports(), f.balance(t, f.base)
-			sendLocal(t, f.ctx, f.r, ixs, fees, f.payer)
+			sendLocal(t, f.ctx, f.r, built, fees, f.payer)
+			if repeated, err := snapshot.Quote(request); err != nil || repeated != q {
+				t.Fatal("snapshot changed after trading")
+			}
 			afterSOL, afterBase := lamports(), f.balance(t, f.base)
 			spent, received := beforeSOL-afterSOL, afterBase-beforeBase
 			if p.Direction == instructions.Sell {
@@ -170,6 +193,13 @@ func testTokenSwaps(t *testing.T, fee *dbc.TransferFeeParameters) {
 		system.NewTransferInstruction(200_000_000, owner, f.quote).Build(),
 		token.NewSyncNativeInstruction(f.quote).Build(),
 	}, f.payer)
+	if fee == nil {
+		legacy := *f
+		legacy.legacy = true
+		buy := legacy.snapshot(t)
+		buy.Amount = 1_000_000
+		legacy.trade(t, buy, false)
+	}
 	for mode := instructions.ExactIn; mode <= instructions.ExactOut; mode++ {
 		for direction := instructions.Buy; direction <= instructions.Sell; direction++ {
 			p := f.snapshot(t)
@@ -177,7 +207,18 @@ func testTokenSwaps(t *testing.T, fee *dbc.TransferFeeParameters) {
 			if direction == instructions.Sell {
 				p.Amount = 2_000_000
 			}
+			snapshot, err := f.client.GetSwapSnapshot(f.ctx, f.pool)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := snapshot.Quote(instructions.QuoteRequest{Amount: p.Amount, Mode: p.Mode, Direction: p.Direction, SlippageBps: p.SlippageBps})
+			if err != nil {
+				t.Fatal(err)
+			}
 			q := f.trade(t, p, false)
+			if got != q {
+				t.Fatal("Token-2022 snapshot differs from executed trade")
+			}
 			if fee != nil && q.BaseTransferFee == 0 {
 				t.Fatal("no transfer fee")
 			}

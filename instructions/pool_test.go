@@ -3,7 +3,6 @@ package instructions_test
 import (
 	"bytes"
 	"crypto/ed25519"
-	"encoding/binary"
 	"reflect"
 	"testing"
 
@@ -15,6 +14,7 @@ import (
 	ata "github.com/gagliardetto/solana-go/programs/associated-token-account"
 	"github.com/gagliardetto/solana-go/programs/system"
 	"github.com/gagliardetto/solana-go/programs/token"
+	token2022 "github.com/gagliardetto/solana-go/programs/token-2022"
 	"github.com/gagliardetto/solana-go/rpc"
 )
 
@@ -35,17 +35,17 @@ func TestCreatePoolLocalnet(t *testing.T) {
 	// The validator seeds a DBC TokenBadge for this deterministic local mint.
 	// Initialize the mint itself on chain with an immutable, capped fee.
 	feeMint := &solana.Wallet{PrivateKey: solana.PrivateKey(ed25519.NewKeyFromSeed(make([]byte, ed25519.SeedSize)))}
-	const size = 165 + 1 + 4 + 108 // padded mint, account type, TLV header, TransferFeeConfig
-	// InitializeTransferFeeConfig with neither authority present.
-	data := binary.LittleEndian.AppendUint16([]byte{26, 0, 0, 0}, 200)
-	data = binary.LittleEndian.AppendUint64(data, 123)
-	rent, err = r.GetMinimumBalanceForRentExemption(ctx, size, rpc.CommitmentConfirmed)
+	size, err := token2022.CalculateMintLen([]token2022.ExtensionType{token2022.ExtensionTransferFeeConfig})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rent, err = r.GetMinimumBalanceForRentExemption(ctx, uint64(size), rpc.CommitmentConfirmed)
 	if err != nil {
 		t.Fatal(err)
 	}
 	sendLocal(t, ctx, r, []solana.Instruction{
-		system.NewCreateAccountInstruction(rent, size, solana.Token2022ProgramID, payer.PublicKey(), feeMint.PublicKey()).Build(),
-		solana.NewInstruction(solana.Token2022ProgramID, solana.AccountMetaSlice{solana.Meta(feeMint.PublicKey()).WRITE()}, data),
+		system.NewCreateAccountInstruction(rent, uint64(size), solana.Token2022ProgramID, payer.PublicKey(), feeMint.PublicKey()).Build(),
+		token2022.NewInitializeTransferFeeConfigInstruction(nil, nil, 200, 123, feeMint.PublicKey()).Build(),
 		token.NewInitializeMint2InstructionBuilder().SetDecimals(9).SetMintAuthority(payer.PublicKey()).
 			SetMintAccount(feeMint.PublicKey()).Build().SetProgramID(solana.Token2022ProgramID),
 	}, payer, feeMint)
@@ -188,6 +188,18 @@ func TestCreatePoolLocalnet(t *testing.T) {
 					fee = &instructions.TransferFee{BasisPoints: 200, MaximumFee: 123}
 				}
 				buy.QuoteTransferFee = fee
+				snapshot, err := client.GetSwapSnapshot(ctx, pool)
+				if err != nil {
+					t.Fatal(err)
+				}
+				q, err := snapshot.Quote(instructions.QuoteRequest{Amount: buy.Amount, SlippageBps: buy.SlippageBps})
+				if err != nil {
+					t.Fatal(err)
+				}
+				want, err := client.SwapQuote(buy)
+				if err != nil || q != want {
+					t.Fatalf("snapshot quote %+v, expected %+v: %v", q, want, err)
+				}
 				if got := f.trade(t, buy, true).QuoteTransferFee; got != fee.MaximumFee {
 					t.Fatalf("buy quote transfer fee = %d, want %d", got, fee.MaximumFee)
 				}
