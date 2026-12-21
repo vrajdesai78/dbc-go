@@ -84,7 +84,7 @@ func checkSwap(t *testing.T, ix solana.Instruction, p instructions.SwapParams, b
 		t.Fatalf("unexpected swap data %x", data)
 	}
 	a := ix.Accounts()
-	if ix.ProgramID() != dbc.ProgramID || len(a) != 15 || !a[9].IsSigner ||
+	if ix.ProgramID() != dbc.ProgramID || len(a) != 16 || a[15].PublicKey != solana.SysVarInstructionsPubkey || a[15].IsWritable || a[15].IsSigner || !a[9].IsSigner ||
 		a[10].PublicKey != base || a[11].PublicKey != quote || a[14].PublicKey != dbc.ProgramID {
 		t.Fatalf("unexpected swap accounts: %v", a)
 	}

@@ -63,7 +63,7 @@ func Swap(
 		Payer: payer, ReferralTokenAccount: referralTokenAccount,
 		AmountIn: amountIn, MinOut: minOut,
 	}
-	ix := p.builder(solana.TokenProgramID, solana.TokenProgramID)
+	ix := p.legacyBuilder(solana.TokenProgramID, solana.TokenProgramID)
 	// Preserve the original builder's writable payer flag.
 	ix.GetPayerAccount().WRITE()
 	return ix.Build()
@@ -79,7 +79,7 @@ func SwapWithRPC(ctx context.Context, client *rpc.Client, p SwapParams) (solana.
 	if err != nil {
 		return nil, err
 	}
-	return p.builder(base, quote).Build(), nil
+	return p.legacyBuilder(base, quote).Build(), nil
 }
 
 func (p SwapParams) mintPrograms(ctx context.Context, client *rpc.Client) (solana.PublicKey, solana.PublicKey, error) {
@@ -126,6 +126,14 @@ func mintProgram(address solana.PublicKey, account *rpc.Account) (solana.PublicK
 		return solana.PublicKey{}, fmt.Errorf("uninitialized mint %s", address)
 	}
 	return account.Owner, nil
+}
+
+// Legacy callers do not supply config state. The program accepts this
+// read-only account for every swap and requires it for some fee checks.
+func (p SwapParams) legacyBuilder(baseProgram, quoteProgram solana.PublicKey) *dbc.Swap {
+	ix := p.builder(baseProgram, quoteProgram)
+	ix.AccountMetaSlice = append(ix.AccountMetaSlice, solana.Meta(solana.SysVarInstructionsPubkey))
+	return ix
 }
 
 func (p SwapParams) builder(baseProgram, quoteProgram solana.PublicKey) *dbc.Swap {
