@@ -1,11 +1,15 @@
 package instructions_test
 
 import (
+	"bytes"
+	"context"
 	"testing"
 
 	"github.com/MeteoraAg/dbc-go/common"
+	dbc "github.com/MeteoraAg/dbc-go/generated"
 	"github.com/MeteoraAg/dbc-go/helpers"
 	"github.com/MeteoraAg/dbc-go/instructions"
+	bin "github.com/gagliardetto/binary"
 	"github.com/gagliardetto/solana-go"
 	ata "github.com/gagliardetto/solana-go/programs/associated-token-account"
 	"github.com/gagliardetto/solana-go/programs/system"
@@ -52,6 +56,7 @@ func TestStateLocalnet(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	checkConfigWire(t, ctx, r, config, got, solana.PublicKey{})
 	if got.MigrationQuoteThreshold != cfg.MigrationQuoteThreshold || got.QuoteMint != solana.WrappedSol {
 		t.Fatal("wrong config")
 	}
@@ -180,6 +185,7 @@ func TestStateTransferHookLocalnet(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	checkConfigWire(t, ctx, r, config.PublicKey(), got, hook)
 	if got.TokenType != 1 || got.MigrationQuoteThreshold != cfg.MigrationQuoteThreshold || got.QuoteMint != solana.WrappedSol {
 		t.Fatal("wrong hook config")
 	}
@@ -268,5 +274,37 @@ func TestStateTransferHookLocalnet(t *testing.T) {
 	}
 	if info.Value.Data.GetBinary()[8] != 3 {
 		t.Fatal("expected three hook invocations")
+	}
+}
+
+func checkConfigWire(t *testing.T, ctx context.Context, r *rpc.Client, key solana.PublicKey, want *common.PoolConfig, hook solana.PublicKey) {
+	t.Helper()
+	info, err := r.GetAccountInfoWithOpts(ctx, key, &rpc.GetAccountInfoOpts{Commitment: rpc.CommitmentConfirmed})
+	if err != nil {
+		t.Fatal(err)
+	}
+	data := info.Value.Data.GetBinary()
+	var standard dbc.PoolConfig
+	var extended dbc.ConfigWithTransferHook
+	var account any = &standard
+	if !hook.IsZero() {
+		account = &extended
+	}
+	if err := bin.NewBorshDecoder(data).Decode(account); err != nil {
+		t.Fatal(err)
+	}
+	encoded, err := bin.MarshalBorsh(account)
+	if err != nil || !bytes.Equal(encoded, data) {
+		t.Fatalf("config %s round trip: got %d bytes, want %d: %v", key, len(encoded), len(data), err)
+	}
+	if !hook.IsZero() {
+		standard = extended.Config
+		copy(standard.Discriminator[:], dbc.PoolConfigDiscriminator)
+	}
+	if standard != *want || extended.TransferHookProgram != hook {
+		t.Fatal("generated config differs from client read")
+	}
+	if bin.NewBorshDecoder(data[:len(data)-1]).Decode(account) == nil {
+		t.Fatal("accepted truncated config")
 	}
 }

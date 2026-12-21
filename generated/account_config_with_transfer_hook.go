@@ -34,7 +34,7 @@ func (obj *ConfigWithTransferHook) MarshalWithEncoder(encoder *ag_binary.Encoder
 	if err := encoder.WriteBytes(ConfigWithTransferHookDiscriminator, false); err != nil {
 		return err
 	}
-	if err := encoder.Encode(obj.Config); err != nil {
+	if err := obj.Config.marshalFields(encoder); err != nil {
 		return err
 	}
 	if err := encoder.Encode(obj.TransferHookProgram); err != nil {
@@ -57,7 +57,7 @@ func (obj *ConfigWithTransferHook) UnmarshalWithDecoder(decoder *ag_binary.Decod
 	if err := decoder.Decode(&obj.Discriminator); err != nil {
 		return err
 	}
-	if err := decoder.Decode(&obj.Config); err != nil {
+	if err := obj.Config.unmarshalFields(decoder); err != nil {
 		return err
 	}
 	if err := decoder.Decode(&obj.TransferHookProgram); err != nil {

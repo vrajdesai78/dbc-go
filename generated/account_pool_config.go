@@ -123,6 +123,10 @@ func (obj *PoolConfig) MarshalWithEncoder(encoder *ag_binary.Encoder) error {
 	if err := encoder.WriteBytes(PoolConfigDiscriminator, false); err != nil {
 		return err
 	}
+	return obj.marshalFields(encoder)
+}
+
+func (obj *PoolConfig) marshalFields(encoder *ag_binary.Encoder) error {
 	if err := encoder.Encode(obj.QuoteMint); err != nil {
 		return err
 	}
@@ -278,6 +282,10 @@ func (obj *PoolConfig) UnmarshalWithDecoder(decoder *ag_binary.Decoder) error {
 	if err := decoder.Decode(&obj.Discriminator); err != nil {
 		return err
 	}
+	return obj.unmarshalFields(decoder)
+}
+
+func (obj *PoolConfig) unmarshalFields(decoder *ag_binary.Decoder) error {
 	if err := decoder.Decode(&obj.QuoteMint); err != nil {
 		return err
 	}

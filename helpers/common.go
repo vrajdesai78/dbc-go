@@ -19,17 +19,12 @@ func DeserializePoolConfig(data []byte) (*common.PoolConfig, error) {
 // DecodeConfig also returns the hook program, or the zero key for an ordinary config.
 func DecodeConfig(data []byte) (*common.PoolConfig, solana.PublicKey, error) {
 	if bytes.HasPrefix(data, dbc.ConfigWithTransferHookDiscriminator) {
-		// Rust embeds the PoolConfig fields without a second discriminator.
-		// Supply it for Codama's nested account decoder without modifying the input.
-		tag := dbc.ConfigWithTransferHookDiscriminator
-		buf := make([]byte, 0, len(data)+len(dbc.PoolConfigDiscriminator))
-		buf = append(buf, tag...)
-		buf = append(buf, dbc.PoolConfigDiscriminator...)
-		buf = append(buf, data[len(tag):]...)
 		var hook dbc.ConfigWithTransferHook
-		if err := bin.NewBorshDecoder(buf).Decode(&hook); err != nil {
+		if err := bin.NewBorshDecoder(data).Decode(&hook); err != nil {
 			return nil, solana.PublicKey{}, fmt.Errorf("decode transfer-hook config: %w", err)
 		}
+		// Preserve the standalone config view returned by this helper.
+		copy(hook.Config.Discriminator[:], dbc.PoolConfigDiscriminator)
 		return &hook.Config, hook.TransferHookProgram, nil
 	}
 	var config dbc.PoolConfig
