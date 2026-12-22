@@ -221,8 +221,11 @@ func (p SwapQuoteParams) curveQuote() (SwapQuoteResult, error) {
 	if p.Direction == Sell {
 		inputReserve, outputReserve = outputReserve, inputReserve
 	}
-	if curveOut > outputReserve || curveIn > ^uint64(0)-inputReserve || q.AmountOut == 0 {
-		return SwapQuoteResult{}, fmt.Errorf("%w: insufficient reserves or zero output", ErrInsufficientLiquidity)
+	if q.AmountOut == 0 {
+		return SwapQuoteResult{}, fmt.Errorf("%w: amount too small, output rounds to zero", ErrInvalidParams)
+	}
+	if curveOut > outputReserve || curveIn > ^uint64(0)-inputReserve {
+		return SwapQuoteResult{}, fmt.Errorf("%w: insufficient reserves", ErrInsufficientLiquidity)
 	}
 	return q, nil
 }

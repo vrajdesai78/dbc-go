@@ -38,10 +38,11 @@ func percentOf(amount, percent uint64) uint64 {
 }
 
 // ExcludeFee returns the net amount and fee shares for a fee-inclusive amount.
-// numerator is the effective swap rate, already capped at common.MaxFeeNumerator.
+// numerator is scaled by common.FeeDenominator. Callers cap the final swap rate at
+// common.MaxFeeNumerator, as the program does.
 func ExcludeFee(gross, numerator uint64, hasReferral bool) (uint64, SwapFees, error) {
-	if numerator > common.MaxFeeNumerator {
-		return 0, SwapFees{}, errors.New("effective swap fee exceeds 99%")
+	if numerator > common.FeeDenominator {
+		return 0, SwapFees{}, errors.New("swap fee exceeds 100%")
 	}
 	total, err := mulDivCeil(gross, numerator, common.FeeDenominator)
 	if err != nil {
@@ -53,8 +54,8 @@ func ExcludeFee(gross, numerator uint64, hasReferral bool) (uint64, SwapFees, er
 // IncludeFee returns the gross amount needed to deliver net and the resulting fee shares.
 // numerator uses the same scale as ExcludeFee.
 func IncludeFee(net, numerator uint64, hasReferral bool) (uint64, SwapFees, error) {
-	if numerator > common.MaxFeeNumerator {
-		return 0, SwapFees{}, errors.New("effective swap fee exceeds 99%")
+	if numerator > common.FeeDenominator {
+		return 0, SwapFees{}, errors.New("swap fee exceeds 100%")
 	}
 	gross, err := mulDivCeil(net, common.FeeDenominator, common.FeeDenominator-numerator)
 	if err != nil {
