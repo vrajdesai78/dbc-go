@@ -93,6 +93,7 @@ fees on output. With output collection, both trades pay on output.
 `SwapQuote` uses the supplied pool, config, slot and Unix timestamp. It
 supports linear and exponential schedules, dynamic fees and legacy rate
 limiters. It returns an error before activation or after curve completion.
+It also refuses trades whose output rounds to zero, which the program would execute.
 
 - `AmountIn` and `AmountOut` are wallet amounts. `NextSqrtPrice` is the
   predicted square-root price in Q64.64 format.

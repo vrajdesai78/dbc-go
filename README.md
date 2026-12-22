@@ -123,17 +123,31 @@ replace its address with the pool address from a new launch below.
 after discovering their addresses. `Quote` uses those values offline.
 `SwapFromSnapshot` may still fetch rent for temporary wrapped SOL.
 
-## Client guide
+## Client methods
 
-| Task | Guide |
+Create one `DbcClient` with `instructions.NewDbcClient(rpcURL)`, reuse it and
+call `Close` on shutdown. Builders return unsigned instructions in execution order.
+The [client guide](docs/client-guide.md) covers parameters, signers and costs.
+
+| Method | Purpose |
 | --- | --- |
-| Inspect reserves, fees, pool listings and progress | [Read pools](docs/client-guide.md#read-pools) |
-| Buy or sell with exact input, exact output or partial fills | [Trading, SOL and WSOL](docs/client-guide.md#build-a-swap-from-a-quote) |
-| Reuse account state across quotes | [Snapshots and errors](docs/client-guide.md#reuse-a-pool-snapshot) |
-| Launch with a custom curve | [Configs and pools](docs/client-guide.md#create-a-config-and-a-pool) |
-| Handle token extensions | [Token-2022 fees and hooks](docs/client-guide.md#token-2022-transfer-fees-and-hooks) |
-| Collect trading fees or transfer creator rights | [Claims and transfers](docs/client-guide.md#claim-fees-and-transfer-the-creator-role) |
-| Register a partner, migrate or withdraw | [DAMM v2 and payouts](docs/client-guide.md#partner-metadata-and-migration) |
+| `CreateConfig` | Build `create_config2`, with optional base transfer fees or a hook program |
+| `CreatePool` | Launch an SPL or Token-2022 token under a config |
+| `SwapQuote` | Quote a trade offline from pool state, config and chain time |
+| `Swap` | Build `swap2` for exact-in, exact-out or partial-fill, with account setup |
+| `GetSwapSnapshot`, `SwapFromSnapshot` | Read all quote inputs in one response and trade against them |
+| `GetPool`, `GetPoolConfig` | Decode pool and config accounts |
+| `GetPoolFeeMetrics` | Read unclaimed and lifetime trading fees |
+| `GetPoolsByConfig`, `GetPoolsByCreator` | List pools |
+| `GetBondingCurveProgress` | Progress to migration, from 0 to 1 |
+| `ClaimCreatorTradingFee`, `ClaimPartnerTradingFee` | Claim trading fees |
+| `TransferPoolCreator` | Hand the creator role to another wallet |
+| `CreatePartnerMetadata`, `GetPartnerMetadata` | Register and read a partner profile |
+| `MigrateToDammV2` | Migrate a completed pool |
+| `WithdrawMigrationFee`, `WithdrawSurplus` | Withdraw partner or creator payouts |
+
+`instructions.BuildCurve` and `instructions.BuildCurveWithMarketCap` compute a
+[fixed-supply curve](docs/client-guide.md#build-a-fixed-supply-curve) for `CreateConfig`.
 
 ## Run the Devnet example
 
@@ -161,6 +175,8 @@ export SOLANA_RPC_URL=https://api.devnet.solana.com
 export SOLANA_KEYPAIR_PATH="$HOME/.config/solana/dbc-devnet.json"
 go run github.com/MeteoraAg/dbc-go/examples/devnet
 ```
+
+The other files under `examples/` are low-level references with placeholder keys.
 
 From an SDK checkout, the equivalent command is `GOWORK=off go run ./examples/devnet`.
 
@@ -190,7 +206,3 @@ The run at `f70f383` passed **92 tests and subtests**, with zero skipped and
 zero missing. Plain `go test ./...` can skip validator tests.
 See [checkout, fixtures and offline replay](docs/testing.md) and
 [regenerating Codama bindings](docs/testing.md#regenerate-the-bindings).
-
-For a launchpad, review the [wallet checklist](docs/wallet-review.md).
-For automated integrations, start with [llms.txt](llms.txt) and the
-[integration guide](docs/agent-integration.md).
