@@ -18,11 +18,11 @@ export GOWORK=off
 mkdir dbc-quickstart
 cd dbc-quickstart
 go mod init example.com/dbc-quickstart
-go mod edit -replace=github.com/MeteoraAg/dbc-go=github.com/vrajdesai78/dbc-go@v0.0.0-20261221150807-f70f383c2fd6
+go mod edit -replace=github.com/MeteoraAg/dbc-go=github.com/vrajdesai78/dbc-go@v0.0.0-20261222092612-985c4104b38b
 go get github.com/MeteoraAg/dbc-go/instructions@v0.0.0
 ```
 
-Go now resolves `github.com/MeteoraAg/dbc-go` to [fork commit f70f383](https://github.com/vrajdesai78/dbc-go/tree/f70f383c2fd6c4c246f7e9928d8e5f4156064864).
+Go now resolves `github.com/MeteoraAg/dbc-go` to [fork commit 985c410](https://github.com/vrajdesai78/dbc-go/tree/985c4104b38b6d950f47c84aff898d8a0134e915).
 The replacement pins the code. The required version `v0.0.0` is a placeholder.
 For an existing application, upgrading or using a checkout, see
 [installation options](docs/compatibility.md#installation-options).
@@ -202,7 +202,7 @@ From the SDK repository root, with Go and `solana-test-validator` installed, run
 GOWORK=off ./scripts/test-localnet.sh
 ```
 
-The run at `f70f383` passed **92 tests and subtests**, with zero skipped and
+The run at `985c410` passed **93 tests and subtests**, with zero skipped and
 zero missing. Plain `go test ./...` can skip validator tests.
 See [checkout, fixtures and offline replay](docs/testing.md) and
 [regenerating Codama bindings](docs/testing.md#regenerate-the-bindings).
