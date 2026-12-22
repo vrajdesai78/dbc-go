@@ -12,11 +12,12 @@ import (
 	token "github.com/gagliardetto/solana-go/programs/token"
 	"github.com/gagliardetto/solana-go/rpc"
 
-	"github.com/dannwee/dbc-go/common"
-	"github.com/dannwee/dbc-go/helpers"
-	"github.com/dannwee/dbc-go/instructions"
+	"github.com/MeteoraAg/dbc-go/common"
+	"github.com/MeteoraAg/dbc-go/helpers"
+	"github.com/MeteoraAg/dbc-go/instructions"
 )
 
+// CreatePoolAndSwapSol initializes an SPL pool and wraps SOL for a buy in the same transaction.
 func CreatePoolAndSwapSol() {
 	ctx := context.Background()
 	client := rpc.New("https://api.mainnet-beta.solana.com")
@@ -109,7 +110,7 @@ func CreatePoolAndSwapSol() {
 		baseMint,
 		quoteMint,
 		poolCreator.PublicKey(),
-		userInputTokenAccount, // using input token account as referral
+		solana.PublicKey{}, // no referral
 		amountIn,
 		1, // minOut
 	)

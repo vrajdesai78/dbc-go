@@ -3,10 +3,10 @@ package math
 import (
 	"math/big"
 
-	"github.com/dannwee/dbc-go/common"
+	"github.com/MeteoraAg/dbc-go/common"
 )
 
-// gets the delta amount_quote for given liquidity and price range
+// GetDeltaAmountQuoteUnsigned computes the quote amount for a liquidity range.
 // Formula: Δb = L (√P_upper - √P_lower)
 func GetDeltaAmountQuoteUnsigned(
 	lowerSqrtPrice *big.Int,
@@ -42,19 +42,20 @@ func GetDeltaAmountQuoteUnsigned(
 	}
 }
 
+// GetQuoteReserveFromNextSqrtPrice sums quote amounts across the curve up to the given price.
 func GetQuoteReserveFromNextSqrtPrice(nextSqrtPrice *big.Int, config *common.PoolConfig) (*big.Int, error) {
 	totalAmount := big.NewInt(0)
 
-	for i := 0; i < common.MaxCurvePoint; i++ {
+	for i := range config.Curve {
 		var lowerSqrtPrice *big.Int
 		if i == 0 {
-			lowerSqrtPrice = u128ToBig(config.SqrtStartPrice)
+			lowerSqrtPrice = config.SqrtStartPrice.BigInt()
 		} else {
-			lowerSqrtPrice = u128ToBig(config.Curve[i-1].SqrtPrice)
+			lowerSqrtPrice = config.Curve[i-1].SqrtPrice.BigInt()
 		}
 
 		if nextSqrtPrice.Cmp(lowerSqrtPrice) > 0 {
-			curveUpperSqrtPrice := u128ToBig(config.Curve[i].SqrtPrice)
+			curveUpperSqrtPrice := config.Curve[i].SqrtPrice.BigInt()
 
 			var upperSqrtPrice *big.Int
 			if nextSqrtPrice.Cmp(curveUpperSqrtPrice) < 0 {
@@ -63,7 +64,7 @@ func GetQuoteReserveFromNextSqrtPrice(nextSqrtPrice *big.Int, config *common.Poo
 				upperSqrtPrice = curveUpperSqrtPrice
 			}
 
-			liquidity := u128ToBig(config.Curve[i].Liquidity)
+			liquidity := config.Curve[i].Liquidity.BigInt()
 
 			maxAmountIn, err := GetDeltaAmountQuoteUnsigned(
 				lowerSqrtPrice,

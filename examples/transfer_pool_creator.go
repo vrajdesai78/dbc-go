@@ -9,10 +9,11 @@ import (
 	"github.com/gagliardetto/solana-go"
 	"github.com/gagliardetto/solana-go/rpc"
 
-	"github.com/dannwee/dbc-go/helpers"
-	"github.com/dannwee/dbc-go/instructions"
+	"github.com/MeteoraAg/dbc-go/helpers"
+	"github.com/MeteoraAg/dbc-go/instructions"
 )
 
+// TransferPoolCreator shows how the current creator signs a transfer of the pool creator role.
 func TransferPoolCreator() {
 	ctx := context.Background()
 	client := rpc.New("https://api.mainnet-beta.solana.com")
@@ -26,12 +27,9 @@ func TransferPoolCreator() {
 	virtualPool := solana.MustPublicKeyFromBase58("YOUR_VIRTUAL_POOL_ADDRESS")
 
 	// 3) get pool state to get config
-	poolState, err := client.GetAccountInfo(ctx, virtualPool)
+	poolState, err := instructions.GetPool(ctx, virtualPool, client)
 	if err != nil {
-		log.Fatalf("GetAccountInfo: %v", err)
-	}
-	if poolState == nil || poolState.Value == nil {
-		log.Fatalf("Pool not found")
+		log.Fatalf("GetPool: %v", err)
 	}
 
 	// 4) derive PDAs
@@ -40,7 +38,7 @@ func TransferPoolCreator() {
 	// 5) build transfer pool creator instruction
 	ixTransfer := instructions.TransferPoolCreator(
 		virtualPool,
-		poolState.Value.Owner, // config
+		poolState.Config,
 		creator.PublicKey(),
 		newCreator,
 		migrationMetadata,

@@ -6,11 +6,12 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/dannwee/dbc-go/instructions"
+	"github.com/MeteoraAg/dbc-go/instructions"
 	"github.com/gagliardetto/solana-go"
 	"github.com/gagliardetto/solana-go/rpc"
 )
 
+// GetPoolConfig prints the pool configuration, starting price and curve liquidity.
 func GetPoolConfig() {
 	rpcClient := rpc.New("https://api.mainnet-beta.solana.com")
 

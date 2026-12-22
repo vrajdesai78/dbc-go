@@ -1,0 +1,7 @@
+{
+  "dependencies": {
+    "@codama/nodes-from-anchor": "^1.5.7",
+    "@codama/renderers-go": "^2.1.1",
+    "codama": "^1.11.1"
+  }
+}
