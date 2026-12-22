@@ -6,7 +6,7 @@ In an existing SDK root, run only the last command.
 ```bash
 git clone --branch dbc-go-sdk --single-branch https://github.com/vrajdesai78/dbc-go.git
 cd dbc-go
-git switch --detach 985c4104b38b6d950f47c84aff898d8a0134e915
+git switch --detach f9e312a125c699cfc9e94c9c3bd7591ccc022a48
 GOWORK=off ./scripts/test-localnet.sh
 ```
 

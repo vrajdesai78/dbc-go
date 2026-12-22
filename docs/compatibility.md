@@ -8,12 +8,12 @@ sets the replacement. Keep imports under `github.com/MeteoraAg/dbc-go`.
 
 ```bash
 export GOWORK=off
-go mod edit -replace=github.com/MeteoraAg/dbc-go=github.com/vrajdesai78/dbc-go@v0.0.0-20261222092612-985c4104b38b
+go mod edit -replace=github.com/MeteoraAg/dbc-go=github.com/vrajdesai78/dbc-go@v0.0.0-20261222120006-f9e312a125c6
 go get github.com/MeteoraAg/dbc-go/instructions@v0.0.0
 go list -m github.com/MeteoraAg/dbc-go
 ```
 
-The final line should point to the fork revision ending in `985c4104b38b`.
+The final line should point to the fork revision ending in `f9e312a125c6`.
 To upgrade, update the replacement to the chosen Go pseudo-version, rerun
 the commands and test the application. The earlier `135100a` revision lacks
 `GetSwapSnapshot`, `SwapFromSnapshot` and the nested config codec fix.
@@ -33,7 +33,7 @@ go list -m github.com/MeteoraAg/dbc-go
 
 | Component | Revision |
 | --- | --- |
-| [Go SDK](https://github.com/vrajdesai78/dbc-go/tree/985c4104b38b6d950f47c84aff898d8a0134e915) | `985c4104b38b6d950f47c84aff898d8a0134e915` |
+| [Go SDK](https://github.com/vrajdesai78/dbc-go/tree/f9e312a125c699cfc9e94c9c3bd7591ccc022a48) | `f9e312a125c699cfc9e94c9c3bd7591ccc022a48` |
 | Go | 1.26.0 minimum, local suite run with 1.27.5 |
 | [Solana Foundation Go SDK](https://github.com/solana-foundation/solana-go/blob/v1.26.0/go.mod) | `github.com/gagliardetto/solana-go` v1.26.0 |
 | [DBC IDL](../codegen/idl.json) | 0.2.2 from TypeScript SDK `a13081cb03131fc12a36eb6c4ebd04235ca5824b` |
