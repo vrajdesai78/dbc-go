@@ -86,7 +86,7 @@ func (c *DbcClient) claimTradingFee(ctx context.Context, p ClaimTradingFeeParams
 
 	// The program records the two mint programs independently at config creation.
 	programs := [...]solana.PublicKey{solana.TokenProgramID, solana.Token2022ProgramID}
-	if cfg.TokenType > 1 || cfg.QuoteTokenFlag > 1 {
+	if cfg.TokenType > tokenProgram2022 || cfg.QuoteTokenFlag > tokenProgram2022 {
 		return nil, fmt.Errorf("unsupported token program flags")
 	}
 	a := claimAccounts{

@@ -1,8 +1,10 @@
+// Package helpers derives DBC and DAMM addresses and decodes DBC accounts.
+// Derive functions panic if no address exists. The Find variants return an error.
 package helpers
 
 import (
 	"bytes"
-	"log"
+	"fmt"
 
 	"github.com/MeteoraAg/dbc-go/common"
 	"github.com/gagliardetto/solana-go"
@@ -57,7 +59,7 @@ func DeriveDammV1PoolPDA(config, tokenAMint, tokenBMint solana.PublicKey) solana
 	}
 	pda, _, err := solana.FindProgramAddress(seeds, solana.MustPublicKeyFromBase58(common.DammV1ProgramID))
 	if err != nil {
-		log.Fatalf("find DAMM V1 pool PDA: %v", err)
+		panic(fmt.Errorf("find DAMM V1 pool PDA: %w", err))
 	}
 	return pda
 }
@@ -103,7 +105,7 @@ func DeriveTokenVaultPDA(pool, mint solana.PublicKey) solana.PublicKey {
 	}
 	pda, _, err := solana.FindProgramAddress(seed, solana.MustPublicKeyFromBase58(common.DbcProgramID))
 	if err != nil {
-		log.Fatalf("find vault PDA: %v", err)
+		panic(fmt.Errorf("find vault PDA: %w", err))
 	}
 	return pda
 }
@@ -137,7 +139,7 @@ func DeriveMintMetadataPDA(mint solana.PublicKey) solana.PublicKey {
 	}
 	pda, _, err := solana.FindProgramAddress(seeds, solana.MustPublicKeyFromBase58(common.MetadataProgram))
 	if err != nil {
-		log.Fatalf("find mint metadata PDA: %v", err)
+		panic(fmt.Errorf("find mint metadata PDA: %w", err))
 	}
 	return pda
 }
@@ -150,7 +152,7 @@ func DeriveDammV1MigrationMetadataPda(pool solana.PublicKey) solana.PublicKey {
 	}
 	pda, _, err := solana.FindProgramAddress(seeds, solana.MustPublicKeyFromBase58(common.DbcProgramID))
 	if err != nil {
-		log.Fatalf("find DAMM V1 migration metadata PDA: %v", err)
+		panic(fmt.Errorf("find DAMM V1 migration metadata PDA: %w", err))
 	}
 	return pda
 }

@@ -54,12 +54,12 @@ func nextPrice(p, l, a *big.Int, base, buy bool) (*big.Int, error) {
 
 // walkCurve returns the opposite token amount and any unfilled specified amount.
 // Exact-out specifies output, while exact-in and partial-fill specify input.
-func (s SwapQuoteParams) walkCurve(amount uint64) (other, left uint64, price bin.Uint128, err error) {
-	cfg := s.Config
-	buy, exactOut := s.Direction == Buy, s.Mode == ExactOut
+func (p SwapQuoteParams) walkCurve(amount uint64) (other, left uint64, price bin.Uint128, err error) {
+	cfg := p.Config
+	buy, exactOut := p.Direction == Buy, p.Mode == ExactOut
 	specifiedBase := buy == exactOut
-	p, start, stop := s.Pool.SqrtPrice.BigInt(), cfg.SqrtStartPrice.BigInt(), cfg.MigrationSqrtPrice.BigInt()
-	if start.Sign() == 0 || p.Cmp(start) < 0 || p.Cmp(stop) > 0 {
+	current, start, stop := p.Pool.SqrtPrice.BigInt(), cfg.SqrtStartPrice.BigInt(), cfg.MigrationSqrtPrice.BigInt()
+	if start.Sign() == 0 || current.Cmp(start) < 0 || current.Cmp(stop) > 0 {
 		return 0, 0, price, fmt.Errorf("%w: invalid pool price", ErrInvalidParams)
 	}
 	remaining, total := integer(amount), new(big.Int)
@@ -86,17 +86,17 @@ func (s SwapQuoteParams) walkCurve(amount uint64) (other, left uint64, price bin
 			if !exactOut && target.Cmp(stop) > 0 {
 				target = stop
 			}
-			if target.Cmp(p) <= 0 {
+			if target.Cmp(current) <= 0 {
 				continue
 			}
-		} else if target.Cmp(p) >= 0 {
+		} else if target.Cmp(current) >= 0 {
 			continue
 		}
-		capacity := rangeDelta(p, target, l, specifiedBase, !exactOut)
+		capacity := rangeDelta(current, target, l, specifiedBase, !exactOut)
 		next := target
 		// Rust solves the last sell range directly, even at exact capacity.
 		if remaining.Cmp(capacity) < 0 || (!buy && i == 0 && (!exactOut || remaining.Cmp(capacity) == 0)) {
-			next, err = nextPrice(p, l, remaining, specifiedBase, buy)
+			next, err = nextPrice(current, l, remaining, specifiedBase, buy)
 			if err != nil {
 				return 0, 0, price, err
 			}
@@ -109,17 +109,17 @@ func (s SwapQuoteParams) walkCurve(amount uint64) (other, left uint64, price bin
 		} else {
 			remaining.Sub(remaining, capacity)
 		}
-		total.Add(total, rangeDelta(p, next, l, !specifiedBase, exactOut))
-		p = next
-		if remaining.Sign() == 0 || (buy && p.Cmp(stop) >= 0) {
+		total.Add(total, rangeDelta(current, next, l, !specifiedBase, exactOut))
+		current = next
+		if remaining.Sign() == 0 || (buy && current.Cmp(stop) >= 0) {
 			break
 		}
 	}
 	if !total.IsUint64() || !remaining.IsUint64() {
 		return 0, 0, price, ErrMathOverflow
 	}
-	if p.Cmp(stop) > 0 || (remaining.Sign() != 0 && s.Mode != PartialFill) {
+	if current.Cmp(stop) > 0 || (remaining.Sign() != 0 && p.Mode != PartialFill) {
 		return 0, 0, price, fmt.Errorf("%w: swap exceeds available liquidity", ErrInsufficientLiquidity)
 	}
-	return total.Uint64(), remaining.Uint64(), bin.Uint128{Lo: p.Uint64(), Hi: m.Shr(p, common.Resolution).Uint64()}, nil
+	return total.Uint64(), remaining.Uint64(), bin.Uint128{Lo: current.Uint64(), Hi: m.Shr(current, common.Resolution).Uint64()}, nil
 }

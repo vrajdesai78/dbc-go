@@ -34,7 +34,7 @@ func (c *DbcClient) Swap(ctx context.Context, p SwapParams) ([]solana.Instructio
 			return nil, err
 		}
 		baseProgram, quoteProgram = solana.TokenProgramID, quote.program
-		if cfg.TokenType == 1 {
+		if cfg.TokenType == tokenProgram2022 {
 			baseProgram = solana.Token2022ProgramID
 		}
 	} else {
@@ -56,7 +56,7 @@ func (c *DbcClient) buildResolvedSwap(ctx context.Context, p SwapParams, params 
 	// Both instructions share the same ordered accounts, including the
 	// read-only program ID placeholder for a missing referral.
 	accounts := p.builder(baseProgram, quoteProgram).GetAccounts()
-	if cfg.EnableFirstSwapWithMinFee != 0 || (cfg.PoolFees.BaseFee.BaseFeeMode == 2 && p.Direction == Buy) {
+	if cfg.EnableFirstSwapWithMinFee != 0 || (cfg.PoolFees.BaseFee.BaseFeeMode == feeRateLimiter && p.Direction == Buy) {
 		accounts = append(accounts, solana.Meta(solana.SysVarInstructionsPubkey))
 	}
 	swap, err := p.buildSwap2(params, accounts)
@@ -131,7 +131,7 @@ func (c *DbcClient) resolveSwapPool(ctx context.Context, p *SwapParams) (*common
 	p.QuoteMint = cfg.QuoteMint
 
 	if p.BundledInitialization {
-		if cfg.TokenType > 1 || cfg.PoolFees.BaseFee.BaseFeeMode == 2 || cfg.MigrationOption == 0 || p.BaseMint == p.QuoteMint {
+		if cfg.TokenType > tokenProgram2022 || cfg.PoolFees.BaseFee.BaseFeeMode == feeRateLimiter || cfg.MigrationOption == migrateToDammV1 || p.BaseMint == p.QuoteMint {
 			return nil, fmt.Errorf("bundled buy requires a supported CreatePool config")
 		}
 		pool, err := helpers.FindDbcPoolPDA(p.QuoteMint, p.BaseMint, p.Config)
@@ -142,9 +142,14 @@ func (c *DbcClient) resolveSwapPool(ctx context.Context, p *SwapParams) (*common
 			return nil, fmt.Errorf("%w: wrong bundled pool address", ErrPoolConfigMismatch)
 		}
 		p.Pool = pool
-		p.BaseVault = helpers.DeriveTokenVaultPDA(pool, p.BaseMint)
-		p.QuoteVault = helpers.DeriveTokenVaultPDA(pool, p.QuoteMint)
-
+		p.BaseVault, _, err = dbc.FindBaseVaultPDA(p.BaseMint, pool)
+		if err != nil {
+			return nil, fmt.Errorf("derive base vault: %w", err)
+		}
+		p.QuoteVault, _, err = dbc.FindQuoteVaultPDA(p.QuoteMint, pool)
+		if err != nil {
+			return nil, fmt.Errorf("derive quote vault: %w", err)
+		}
 	}
 	return cfg, nil
 }

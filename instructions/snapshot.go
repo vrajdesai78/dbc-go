@@ -88,7 +88,7 @@ func (c *DbcClient) GetSwapSnapshot(ctx context.Context, address solana.PublicKe
 	if err != nil {
 		return nil, err
 	}
-	if (s.baseProgram == solana.Token2022ProgramID) != (s.config.TokenType == 1) || (s.quoteProgram == solana.Token2022ProgramID) != (s.config.QuoteTokenFlag == 1) {
+	if (s.baseProgram == solana.Token2022ProgramID) != (s.config.TokenType == tokenProgram2022) || (s.quoteProgram == solana.Token2022ProgramID) != (s.config.QuoteTokenFlag == tokenProgram2022) {
 		return nil, fmt.Errorf("%w: mint owners disagree with config %s", ErrPoolConfigMismatch, pool.Config)
 	}
 	if s.baseProgram == solana.Token2022ProgramID {

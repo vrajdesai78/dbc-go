@@ -56,7 +56,7 @@ func sqrtRatio(n, d *big.Int) *big.Int {
 func as128(x *big.Int) bin.Uint128 { return bin.Uint128{Lo: x.Uint64(), Hi: m.Shr(x, 64).Uint64()} }
 
 func singleRange(cfg dbc.ConfigParameters, supply uint64, end *big.Int) (dbc.ConfigParameters, error) {
-	if cfg.MigrationOption != 1 || cfg.LockedVesting != (dbc.LockedVestingParams{}) {
+	if cfg.MigrationOption != migrateToDammV2 || cfg.LockedVesting != (dbc.LockedVestingParams{}) {
 		return cfg, errors.New("curve builder requires DAMM v2 without locked vesting")
 	}
 	minPrice := integer(4295048016)
@@ -68,7 +68,7 @@ func singleRange(cfg dbc.ConfigParameters, supply uint64, end *big.Int) (dbc.Con
 	net := quotient(m.Mul(threshold, integer(100-uint64(cfg.MigrationFee.FeePercentage))), integer(100), true)
 	// DAMM v2 uses full-range concentrated liquidity unless fees compound.
 	var reserve *big.Int
-	if cfg.MigratedPoolFee.CollectFeeMode == 2 {
+	if cfg.MigratedPoolFee.CollectFeeMode == collectCompounding {
 		reserve = quotient(m.Shl(net, 128), m.Mul(end, end), true)
 	} else {
 		liquidity := quotient(m.Shl(net, 128), new(big.Int).Sub(end, minPrice), false)

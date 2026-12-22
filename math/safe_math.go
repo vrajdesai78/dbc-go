@@ -1,3 +1,4 @@
+// Package math provides the exact integer arithmetic behind DBC quotes and fees.
 package math
 
 import (

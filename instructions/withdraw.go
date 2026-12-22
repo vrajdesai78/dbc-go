@@ -14,7 +14,9 @@ import (
 type WithdrawalRole uint8
 
 const (
+	// PartnerShare belongs to the config fee claimer.
 	PartnerShare WithdrawalRole = iota
+	// CreatorShare belongs to the current pool creator.
 	CreatorShare
 )
 
@@ -53,7 +55,7 @@ func (c *DbcClient) withdraw(ctx context.Context, p WithdrawalParams, surplus bo
 		return nil, fmt.Errorf("withdrawal signer does not match role")
 	}
 	program := solana.TokenProgramID
-	if cfg.QuoteTokenFlag == 1 {
+	if cfg.QuoteTokenFlag == tokenProgram2022 {
 		program = solana.Token2022ProgramID
 	}
 	dest, _, err := solana.FindAssociatedTokenAddressWithProgram(p.Signer, cfg.QuoteMint, program)

@@ -44,7 +44,7 @@ func (c *DbcClient) MigrateToDammV2(ctx context.Context, p MigrateToDammV2Params
 	if state.IsMigrated != 0 || state.QuoteReserve < cfg.MigrationQuoteThreshold {
 		return nil, fmt.Errorf("pool must be complete and unmigrated")
 	}
-	if cfg.MigrationOption != 1 || int(cfg.MigrationFeeOption) >= len(dammConfigs) || cfg.TokenType > 1 || cfg.QuoteTokenFlag > 1 {
+	if cfg.MigrationOption != migrateToDammV2 || int(cfg.MigrationFeeOption) >= len(dammConfigs) || cfg.TokenType > tokenProgram2022 || cfg.QuoteTokenFlag > tokenProgram2022 {
 		return nil, fmt.Errorf("unsupported DAMM v2 configuration")
 	}
 	config := solana.MustPublicKeyFromBase58(dammConfigs[cfg.MigrationFeeOption])

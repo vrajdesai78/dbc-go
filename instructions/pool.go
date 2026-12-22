@@ -47,10 +47,10 @@ func (c *DbcClient) CreatePool(ctx context.Context, p CreatePoolParams) ([]solan
 	if err != nil {
 		return nil, fmt.Errorf("read pool config: %w", err)
 	}
-	if cfg.TokenType > 1 {
+	if cfg.TokenType > tokenProgram2022 {
 		return nil, fmt.Errorf("unknown base token program")
 	}
-	if cfg.PoolFees.BaseFee.BaseFeeMode == 2 || cfg.MigrationOption == 0 {
+	if cfg.PoolFees.BaseFee.BaseFeeMode == feeRateLimiter || cfg.MigrationOption == migrateToDammV1 {
 		return nil, fmt.Errorf("new pools cannot use a rate limiter or DAMM v1 migration")
 	}
 	if p.BaseMint == cfg.QuoteMint {
@@ -72,7 +72,7 @@ func (c *DbcClient) CreatePool(ctx context.Context, p CreatePoolParams) ([]solan
 	if err != nil {
 		return nil, fmt.Errorf("derive quote vault: %w", err)
 	}
-	if cfg.TokenType == 1 {
+	if cfg.TokenType == tokenProgram2022 {
 		ix := dbc.NewInitializeVirtualPoolWithToken2022InstructionBuilder().
 			SetParams(dbc.InitializePoolParameters{Name: p.Name, Symbol: p.Symbol, Uri: p.URI}).
 			SetConfigAccount(p.Config).SetPoolAuthorityAccount(helpers.DerivePoolAuthorityPDA()).

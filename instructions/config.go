@@ -38,7 +38,7 @@ func (c *DbcClient) CreateConfig(ctx context.Context, p CreateConfigParams) (sol
 		return nil, err
 	}
 	if !p.TransferHookProgram.IsZero() {
-		if p.ConfigParameters.TokenType != 1 || p.TransferFeeParameters != nil {
+		if p.ConfigParameters.TokenType != tokenProgram2022 || p.TransferFeeParameters != nil {
 			return nil, fmt.Errorf("hooks require Token-2022 without a base transfer fee")
 		}
 		ix := dbc.NewCreateConfigWithTransferHookInstructionBuilder().
@@ -116,7 +116,7 @@ func (p CreateConfigParams) validate() error {
 	if len(cfg.Curve) == 0 || len(cfg.Curve) > common.MaxCurvePoint {
 		return fmt.Errorf("curve requires 1 to %d points", common.MaxCurvePoint)
 	}
-	if cfg.PoolFees.BaseFee.BaseFeeMode == 2 {
+	if cfg.PoolFees.BaseFee.BaseFeeMode == feeRateLimiter {
 		return fmt.Errorf("rate limiter is deprecated for new configs")
 	}
 	if cfg.TokenSupply != nil && p.LeftoverReceiver.IsZero() {
@@ -128,15 +128,13 @@ func (p CreateConfigParams) validate() error {
 	}
 	// TransferFeeParameters::validate and validate_transfer_fee_restrictions.
 	const (
-		token2022       = 1
 		customizable    = 6
-		compounding     = 2
 		partnerWithheld = 0
 		migratedCreator = 2
 		migratedPartner = 3
 	)
 	switch {
-	case cfg.TokenType != token2022:
+	case cfg.TokenType != tokenProgram2022:
 		return fmt.Errorf("base transfer fees require Token-2022")
 	case fee.TransferFeeBasisPoints > 1000:
 		return fmt.Errorf("base transfer fee exceeds 1000 basis points")
@@ -150,7 +148,7 @@ func (p CreateConfigParams) validate() error {
 		return fmt.Errorf("transfer fees require constant token supply")
 	case cfg.LockedVesting != (dbc.LockedVestingParams{}):
 		return fmt.Errorf("transfer fees do not support locked vesting")
-	case cfg.MigrationFeeOption != customizable || cfg.MigratedPoolFee.CollectFeeMode != compounding:
+	case cfg.MigrationFeeOption != customizable || cfg.MigratedPoolFee.CollectFeeMode != collectCompounding:
 		return fmt.Errorf("transfer fees require customizable migration fees and compounding")
 	}
 	return nil

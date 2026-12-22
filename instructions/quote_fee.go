@@ -11,32 +11,32 @@ import (
 
 const basisPoints = 10_000
 
-func (s SwapQuoteParams) feeRate(amount uint64, net bool) (uint64, error) {
-	point := s.CurrentSlot
-	if s.Config.ActivationType == 1 {
-		point = s.CurrentTimestamp
+func (p SwapQuoteParams) feeRate(amount uint64, net bool) (uint64, error) {
+	point := p.CurrentSlot
+	if p.Config.ActivationType == activationByTimestamp {
+		point = p.CurrentTimestamp
 	}
-	if point < s.Pool.ActivationPoint {
+	if point < p.Pool.ActivationPoint {
 		return 0, ErrPoolNotActive
 	}
-	elapsed := point - s.Pool.ActivationPoint
-	minimum := s.BundledInitialization && s.Config.EnableFirstSwapWithMinFee == 1 && s.Pool.HasSwap == 0 && !s.HasReferral
-	f := s.Config.PoolFees.BaseFee
+	elapsed := point - p.Pool.ActivationPoint
+	minimum := p.BundledInitialization && p.Config.EnableFirstSwapWithMinFee == 1 && p.Pool.HasSwap == 0 && !p.HasReferral
+	f := p.Config.PoolFees.BaseFee
 	if f.CliffFeeNumerator > common.MaxFeeNumerator {
 		return 0, fmt.Errorf("%w: invalid starting fee", ErrInvalidParams)
 	}
 	var rate uint64
 	var err error
 	switch f.BaseFeeMode {
-	case 0, 1:
+	case feeSchedulerLinear, feeSchedulerExponential:
 		rate, err = scheduledFee(f, elapsed, minimum)
-	case 2:
+	case feeRateLimiter:
 		rate = f.CliffFeeNumerator
 		disabled := f.FirstFactor == 0 && f.SecondFactor == 0 && f.ThirdFactor == 0
-		if s.Config.CollectFeeMode != 0 || (!disabled && (f.FirstFactor == 0 || f.FirstFactor >= basisPoints || f.SecondFactor == 0 || f.ThirdFactor == 0)) {
+		if p.Config.CollectFeeMode != collectQuoteToken || (!disabled && (f.FirstFactor == 0 || f.FirstFactor >= basisPoints || f.SecondFactor == 0 || f.ThirdFactor == 0)) {
 			return 0, fmt.Errorf("%w: invalid rate limiter", ErrInvalidParams)
 		}
-		if !minimum && !disabled && s.Direction == Buy && elapsed <= f.SecondFactor {
+		if !minimum && !disabled && p.Direction == Buy && elapsed <= f.SecondFactor {
 			limiter := rateLimiter{cliff: rate, step: uint64(f.FirstFactor) * (common.FeeDenominator / basisPoints), size: f.ThirdFactor}
 			if net {
 				rate, err = limiter.fromNet(amount)
@@ -51,14 +51,14 @@ func (s SwapQuoteParams) feeRate(amount uint64, net bool) (uint64, error) {
 		return 0, err
 	}
 	rate = min(rate, common.MaxFeeNumerator)
-	dynamic := s.Config.PoolFees.DynamicFee
+	dynamic := p.Config.PoolFees.DynamicFee
 	if minimum || dynamic.Initialized == 0 {
 		return rate, nil
 	}
 
 	// update_pre_swap changes the references for the next trade. This trade
 	// still uses the accumulator stored in the supplied pool snapshot.
-	v := m.Mul(s.Pool.VolatilityTracker.VolatilityAccumulator.BigInt(), integer(uint64(dynamic.BinStep)))
+	v := m.Mul(p.Pool.VolatilityTracker.VolatilityAccumulator.BigInt(), integer(uint64(dynamic.BinStep)))
 	square := m.Mul(v, v)
 	scaled := m.Add(m.Mul(square, integer(uint64(dynamic.VariableFeeControl))), integer(99_999_999_999))
 	if square.BitLen() > 128 || scaled.BitLen() > 128 {
@@ -79,7 +79,7 @@ func scheduledFee(f dbc.BaseFeeConfig, elapsed uint64, minimum bool) (uint64, er
 		}
 		periods = min(periods, elapsed/f.SecondFactor)
 	}
-	if f.BaseFeeMode == 0 {
+	if f.BaseFeeMode == feeSchedulerLinear {
 		if periods != 0 && f.ThirdFactor > f.CliffFeeNumerator/periods {
 			return 0, fmt.Errorf("%w: linear fee underflow", ErrMathOverflow)
 		}

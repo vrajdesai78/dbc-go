@@ -1,3 +1,4 @@
+// Package common holds DBC program addresses, limits and account type aliases.
 package common
 
 import dbc "github.com/MeteoraAg/dbc-go/generated"
@@ -6,7 +7,9 @@ import dbc "github.com/MeteoraAg/dbc-go/generated"
 type Rounding int
 
 const (
+	// Up rounds toward the next whole unit.
 	Up Rounding = iota
+	// Down discards the fraction.
 	Down
 )
 

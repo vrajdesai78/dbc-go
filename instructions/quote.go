@@ -12,8 +12,11 @@ import (
 type SwapMode uint8
 
 const (
+	// ExactIn spends the whole input amount or fails.
 	ExactIn SwapMode = iota
+	// PartialFill spends up to the input amount, stopping at the migration price.
 	PartialFill
+	// ExactOut receives the requested output amount or fails.
 	ExactOut
 )
 
@@ -21,7 +24,9 @@ const (
 type TradeDirection uint8
 
 const (
+	// Buy spends quote tokens for base tokens.
 	Buy TradeDirection = iota
+	// Sell spends base tokens for quote tokens.
 	Sell
 )
 
@@ -77,9 +82,9 @@ func (p SwapQuoteParams) quote() (SwapQuoteResult, error) {
 		return SwapQuoteResult{}, fmt.Errorf("%w: invalid swap amount or slippage", ErrInvalidParams)
 	case p.Direction > Sell || p.Mode > ExactOut:
 		return SwapQuoteResult{}, fmt.Errorf("%w: unsupported swap direction or mode", ErrUnsupported)
-	case cfg.ActivationType > 1 || cfg.CollectFeeMode > 1 || cfg.EnableFirstSwapWithMinFee > 1:
+	case cfg.ActivationType > activationByTimestamp || cfg.CollectFeeMode > collectOutputToken || cfg.EnableFirstSwapWithMinFee > 1:
 		return SwapQuoteResult{}, fmt.Errorf("%w: unsupported pool configuration", ErrUnsupported)
-	case cfg.TransferFeeFlag > 1 || cfg.TokenType > 1 || cfg.QuoteTokenFlag > 1:
+	case cfg.TransferFeeFlag > 1 || cfg.TokenType > tokenProgram2022 || cfg.QuoteTokenFlag > tokenProgram2022:
 		return SwapQuoteResult{}, fmt.Errorf("%w: invalid token flags", ErrInvalidParams)
 	case pool.IsMigrated != 0 || pool.QuoteReserve >= cfg.MigrationQuoteThreshold:
 		return SwapQuoteResult{}, ErrPoolCompleted
@@ -88,12 +93,12 @@ func (p SwapQuoteParams) quote() (SwapQuoteResult, error) {
 	// fees by epoch, so an offline quote needs an explicit snapshot.
 	var base, quote TransferFee
 	if cfg.TransferFeeFlag != 0 {
-		if cfg.TokenType != 1 || cfg.TransferFeeBasisPoints > 1000 {
+		if cfg.TokenType != tokenProgram2022 || cfg.TransferFeeBasisPoints > 1000 {
 			return SwapQuoteResult{}, fmt.Errorf("%w: invalid base transfer fee", ErrInvalidParams)
 		}
 		base = TransferFee{MaximumFee: ^uint64(0), BasisPoints: cfg.TransferFeeBasisPoints}
 	}
-	if (cfg.QuoteTokenFlag == 1) != (p.QuoteTransferFee != nil) {
+	if (cfg.QuoteTokenFlag == tokenProgram2022) != (p.QuoteTransferFee != nil) {
 		return SwapQuoteResult{}, fmt.Errorf("%w: supply an active quote transfer fee only for Token-2022 quote mints", ErrInvalidParams)
 	}
 	if p.QuoteTransferFee != nil {
@@ -155,7 +160,7 @@ func (p SwapQuoteParams) quote() (SwapQuoteResult, error) {
 func (p SwapQuoteParams) curveQuote() (SwapQuoteResult, error) {
 	pool := p.Pool
 	cfg := p.Config
-	q := SwapQuoteResult{FeeOnInput: p.Direction == Buy && cfg.CollectFeeMode == 0}
+	q := SwapQuoteResult{FeeOnInput: p.Direction == Buy && cfg.CollectFeeMode == collectQuoteToken}
 	var curveIn, curveOut uint64
 	var err error
 	if p.Mode == ExactOut {
